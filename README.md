@@ -18,9 +18,9 @@ Units rho = g = sigma = 1 (k_c = 1); reduced field eps via A_m = 2 sqrt(rho g si
 
 | Folder | Contents |
 | --- | --- |
-| `src/rosensweig_ld/` | flat-surface operator, cubic magnetic vertex, O(R) Bloch matrices, transmission-problem traction; spectral hexagonal cell (`lattice`), static solver with continuation (`static`), Bloch eigenproblem (`bloch`), conservative toy model (`toy`), full DN model with finite-mu magnetostatics (`dn`) |
+| `src/rosensweig_ld/` | flat-surface operator, cubic magnetic vertex, O(R) Bloch matrices, transmission-problem traction; spectral hexagonal cell (`lattice`), static solver with continuation (`static`), Bloch eigenproblem (`bloch`), conservative toy model (`toy`), full DN model with finite-mu magnetostatics (`dn`), non-perturbative mapped Fourier-Chebyshev DN solver (`mapped`) |
 | `tests/` | unit tests reproducing the analytic results (any new solver must keep these green) |
-| `scripts/` | runs (`toy_phonons.py` -> `data/toy_phonons.npz`; `dn_phonons.py MU` -> `data/dn_phonons_muMU.npz`) |
+| `scripts/` | runs (`toy_phonons.py` -> `data/toy_phonons.npz`; `dn_phonons.py MU [NMAX] [--mapped]` -> `data/dn_phonons_muMU*.npz`) |
 | `data/` | outputs (NPZ) with parameters, seeds, commit hash |
 | `figures/` | one script per paper figure |
 | `manuscript/` | REVTeX source |
@@ -39,7 +39,7 @@ pytest
 | `test_kpoint_dirac.py` | C3v Dirac doublet at Theta = 0; gap 2 sqrt3 t sin(Theta/3) |
 | `test_toy_lattice.py` | spectral solver on the toy model: flat dispersion, Goldstone pair, Gamma labels E1/A1/E2/B1, (I-3) c_T and c_L = sqrt3 c_T on the stress-free lattice, triad-phase mode, saddle node with A1 softening (I-7) |
 
-| `test_dn_model.py` | DN series vs exact harmonic trace; traction vs Rayleigh collocation; flat dispersion; Hessian/mobility symmetry; 1D Bragg gap and K-point Dirac levels from the full linearisation vs the O(R) theory; static hexagon near onset (Goldstone, (I-6)) |
+| `test_dn_model.py` | DN series vs exact harmonic trace; traction vs Rayleigh collocation; flat dispersion; Hessian/mobility symmetry; 1D Bragg gap and K-point Dirac levels from the full linearisation vs the O(R) theory; static hexagon near onset (Goldstone, (I-6)); all of these also for the mapped DN backend, plus its exact harmonic trace at k_c zeta_max = 1.3, its linearisation = finite difference of the discrete operator, and translation equivariance on the oversampled grid |
 
 ## Solver structure
 
@@ -52,8 +52,21 @@ magnetostatics through [mu G(zeta) + G(-zeta)] xi = (H_i - H_o) G(-zeta) zeta, a
 G(zeta0) on Bloch functions by forward-mode duals (value periodic, tangent at Bloch q).
 
 Validity: the DN series converges for k_c R <~ 0.08 (k_c zeta_max <~ 0.55). For mu_r = 2 the
-saddle node sits at k_c R ~ 0.08 and the stable branch lies beyond; mu_r = 1.3 and 1.5 have
-their stable hexagons inside the range. Larger amplitudes need the boundary-integral DN.
+saddle node sits at k_c R ~ 0.09 and the stable branch lies beyond; mu_r = 1.3 and 1.5 have
+their stable hexagons inside the range.
+
+Large amplitudes: `DNModel(dn="mapped")` (`mapped.py`) solves Laplace's equation in the
+sigma coordinate z = -H + (H + zeta)(s + 1)/2, Fourier-Galerkin on the cell basis times
+Chebyshev collocation in s, with the exact decaying-field condition phi_z = |D| phi at the
+flat bottom. Three things are needed for phonons on tall cones:
+1. the linearisation is the exact derivative of the discrete operator (adjoint solve), not
+   the continuum shape derivative, which differs from it by the truncation error;
+2. the grid is oversampled (`HexCell(oversample=2.5)`), because the map coefficients
+   1/a^2, grad zeta/a alias on the cubic-alias-free grid and break translation invariance;
+3. `bloch_eigs` uses the direct form omega^2 = eig(G U'') (`form="direct"`, the default for
+   the mapped model): G and U'' of the truncated problem are symmetric only up to the
+   truncation edge, and symmetrising them lifts the Goldstone modes off zero.
+With these the Goldstone pair sits at 1e-8 or below and the speeds converge spectrally.
 
 ## Toy-model result: the stress-free lattice (toy only, see below)
 
@@ -70,8 +83,40 @@ of kc along the stable branch (the magnetic cubic and quartic energies depend on
 cancel the shift of argmin L), and the pinned and stress-free lattices give nearly the same
 c_T. See `data/dn_phonons_mu*.npz`.
 
+## mu_r = 2 upper branch (mapped DN, `data/dn_phonons_mu2_mapped_*.npz`)
+
+Fold eps_sn = -0.0304, k_c R_sn = 0.090. Stable hexagons, stress-free lattice, nmax 6
+(k_c zeta_max approximate, from the nmax 4 branch at the same R;
+cT0 = (I-3) at kp*, B1 prediction (I-6) = 9 beta (1 + eps) R):
+
+| eps | kp*/kc | k_c R | k_c zeta_max | c_T / cT0 | c_L / c_T | pinned (kp = kc) c_T / 0.5 | omega^2 B1 / (I-6) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| -0.026 | 0.963 | 0.119 | 1.0 | 0.939 | 1.665 | 0.937 | 0.85 |
+| -0.012 | 0.955 | 0.147 | 1.3 | 0.956 | 1.675 | 0.940 | 0.77 |
+| 0.003 | 0.953 | 0.167 | 1.4 | 0.971 | 1.681 | 0.945 | 0.72 |
+| 0.017 | 0.951 | 0.183 | 1.6 | 0.984 | 1.687 | 0.948 | 0.68 |
+| 0.031 | 0.949 | 0.198 | 1.7 | 0.994 | 1.691 | 0.950 | 0.65 |
+| 0.05 | 0.947 | 0.217 | 1.9 | 1.005 | 1.697 | 0.951 | 0.61 |
+| 0.10 | 0.941 | 0.259 | 2.2 | 1.024 | 1.709 | 0.946 | 0.53 |
+| 0.20 | 0.925* | 0.334 | 2.6 | 1.047 | 1.727 | 0.923* | 0.40 |
+
+(* nmax 5; the nmax 6 stress-free run at eps = 0.2 is in progress.)
+
+- Unlike mu_r <= 1.5, the stress-free lattice of the tall cones is dilated: kp* falls to
+  0.95 kc at onset of the upper branch and 0.93 kc at eps = 0.2.
+- c_T rises from 0.94 to 1.04 of (I-3) and c_L/c_T from 1.66 towards sqrt3; on a cell
+  pinned at kc, c_T stays at 0.94-0.95 of 0.5 over the whole range.
+- (I-6) (linear in R) fails on the upper branch: omega_B^2 is 0.85 -> 0.40 of it.
+- At Gamma, A1 crosses E2 near eps = 0.1 (A1 0.296, E2 0.2975 at nmax 8).
+
+Resolution (fixed kp, nmax 5/6/7/8, `data/dn_mapped_convergence_mu2.npz`): at eps = 0.2,
+c_T/cT0 = 1.072/1.047/1.044/1.045, c_L/c_T = 1.706/1.727/1.730/1.731, omega^2_E2 changes by
+1.5% from nmax 6 to 8; kp* moves by 0.3% from nmax 5 to 6. The cone tip (k_c zeta_max = 2.6
+at eps = 0.2) slows the spectral convergence but does not stop it, so the boundary-integral
+DN is not needed for mu_r = 2 up to eps = 0.2.
+
 ## Next
 
-Boundary-integral DN for amplitudes beyond the series (mu_r >= 2 upper branch), Newton-Krylov
+mu_r = 3, 10 with the mapped DN (taller cones; BEM if the spectral convergence stalls), Newton-Krylov
 in place of the dense Newton, finite depth (I-4), viscosity (I-5), and the C3v sector for
 Theta != 0 (paper II).
