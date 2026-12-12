@@ -98,14 +98,12 @@ cT0 = (I-3) at kp*, B1 prediction (I-6) = 9 beta (1 + eps) R):
 | 0.031 | 0.949 | 0.198 | 1.7 | 0.994 | 1.691 | 0.950 | 0.65 |
 | 0.05 | 0.947 | 0.217 | 1.9 | 1.005 | 1.697 | 0.951 | 0.61 |
 | 0.10 | 0.941 | 0.259 | 2.2 | 1.024 | 1.709 | 0.946 | 0.53 |
-| 0.20 | 0.925* | 0.334 | 2.6 | 1.047 | 1.727 | 0.923* | 0.40 |
-
-(* nmax 5; the nmax 6 stress-free run at eps = 0.2 is in progress.)
+| 0.20 | 0.928 | 0.334 | 2.6 | 1.043 | 1.727 | 0.914 | 0.41 |
 
 - Unlike mu_r <= 1.5, the stress-free lattice of the tall cones is dilated: kp* falls to
   0.95 kc at onset of the upper branch and 0.93 kc at eps = 0.2.
 - c_T rises from 0.94 to 1.04 of (I-3) and c_L/c_T from 1.66 towards sqrt3; on a cell
-  pinned at kc, c_T stays at 0.94-0.95 of 0.5 over the whole range.
+  pinned at kc, c_T stays at 0.91-0.95 of 0.5 over the whole range.
 - (I-6) (linear in R) fails on the upper branch: omega_B^2 is 0.85 -> 0.40 of it.
 - At Gamma, A1 crosses E2 near eps = 0.1 (A1 0.296, E2 0.2975 at nmax 8).
 
