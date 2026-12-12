@@ -54,7 +54,7 @@ def _mir(mn):
 
 
 class HexCell:
-    def __init__(self, nmax=6, kp=1.0, M=None):
+    def __init__(self, nmax=6, kp=1.0, M=None, oversample=1.0):
         self.kp = float(kp)
         self.nmax = nmax
         b1 = self.kp * np.array([1.0, 0.0])
@@ -77,8 +77,10 @@ class HexCell:
         self.neg = np.array([self.pos[(-m, -n)] for m, n in idx])
         mmax = int(np.abs(self.idx).max())
         self.mmax = mmax
-        # products up to cubic order are alias-free on the retained band
-        self.M = M if M is not None else _fft_size(4 * mmax + 3)
+        # products up to cubic order are alias-free on the retained band; non-polynomial
+        # coefficient functions of steep surfaces (mapped DN solver) need oversample > 1
+        self.oversample = oversample
+        self.M = M if M is not None else _fft_size(int(np.ceil(oversample * (4 * mmax + 3))))
 
         # group elements as index permutations: perm[g][i] = index of g^-1 G_i
         self.ops, self.op_class = self._group()

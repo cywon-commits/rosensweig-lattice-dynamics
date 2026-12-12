@@ -159,8 +159,10 @@ def stress_free_kp(model, nmax=6, kp0=None, R0=None, state=None, tol=1e-10, maxi
     amplitude) or from a converged `state` (all orbit amplitudes). Returns (kp, state)."""
     from .lattice import HexCell
 
+    over = 1.0
     if state is not None:
         nmax = state.cell.nmax
+        over = state.cell.oversample
         kp = kp0 if kp0 is not None else state.cell.kp
         sol0 = HexSolver(state.cell, model)
         a = (sol0.B.T @ state.c.real) / np.sum(sol0.B, axis=0)
@@ -170,7 +172,7 @@ def stress_free_kp(model, nmax=6, kp0=None, R0=None, state=None, tol=1e-10, maxi
         a = None
 
     def F(kp, a):
-        cell = HexCell(nmax=nmax, kp=kp)
+        cell = HexCell(nmax=nmax, kp=kp, oversample=over)
         sol = HexSolver(cell, model)
         st = sol.solve(a0=a) if a is not None else sol.solve(R0=R)
         a_new = (sol.B.T @ st.c.real) / np.sum(sol.B, axis=0)

@@ -202,6 +202,7 @@ class DNModel(Model):
         if dn == "mapped":
             from .mapped import MappedDN
             self.backend = backend if backend is not None else MappedDN(ns=ns)
+            self.bloch_form = "direct"  # see bloch.py: keeps the Goldstone modes exact
         else:
             self.backend = None
         self.A_m = 2.0 * np.sqrt(RHO * GRAV * SIGMA) * (1.0 + self.eps)

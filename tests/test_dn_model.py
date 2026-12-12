@@ -186,3 +186,52 @@ def test_static_hexagon_near_onset(dn):
     assert np.max(np.abs(d["E1"])) < 1e-8 * d["B1"][0]
     assert d["A1"][0] < 0 < d["E2"][0]
     assert d["B1"][0] / m.omega2_B_prediction(st.R) == pytest.approx(1, abs=0.01)
+
+
+def _rand_low(cell, rng, kmax):
+    low = cell.Gnorm <= kmax
+    v = np.zeros(cell.K, complex)
+    v[low] = rng.normal(size=low.sum()) + 1j * rng.normal(size=low.sum())
+    return 0.5 * (v + v[cell.neg].conj())
+
+
+def test_mapped_tangent_is_exact_discrete_derivative():
+    # zeta tangent of MappedDN.apply == finite difference of the discrete operator
+    # (truncation depth H held fixed), at an amplitude where the continuum shape
+    # derivative differs from it by ~10 % on the edge modes
+    from rosensweig_ld.mapped import MappedDN
+    cell = HexCell(nmax=5)
+    ctx = Ctx(cell)
+    c = hex_coeffs(cell, 0.15)
+    c[np.isclose(cell.Gnorm, np.sqrt(3))] = 0.03
+    z = ctx.to_grid(c).real
+    rng = np.random.default_rng(1)
+    hb, pb = _rand_low(cell, rng, 3.1), _rand_low(cell, rng, 3.1)
+    h, psi = ctx.to_grid(hb).real, ctx.to_grid(pb)
+    be = MappedDN(ns=20)
+    t = ctx.to_basis(be.apply(ctx, Dual(z, h[None]), Dual(psi)).t[0])
+    H = be.depth + np.abs(z).max()
+
+    def Gz(zz):
+        return MappedDN(ns=20, depth=H - np.abs(zz).max()).matrix(ctx, zz) @ pb
+
+    d = 1e-5
+    fd = (Gz(z + d * h) - Gz(z - d * h)) / (2 * d)
+    assert np.abs(t - fd).max() < 1e-7 * np.abs(fd).max()
+
+
+def test_mapped_translation_equivariance():
+    # U''[c] (d.grad c) = d.grad U'[c] for any c (not only at equilibrium): the discrete
+    # model is translation invariant once the grid resolves the map coefficients
+    cell = HexCell(nmax=4, oversample=2.5)
+    c = hex_coeffs(cell, 0.12)
+    c[np.isclose(cell.Gnorm, np.sqrt(3))] = 0.03
+    m = DNModel(0.05, 2.0, dn="mapped")
+    dvec = np.array([0.3, 0.1])
+    T = 1j * (cell.G @ dvec)
+    Hv = m.hessian_apply(cell, c, (0.0, 0.0), (T * c)[:, None])[:, 0]
+    g = m.gradient(cell, c)
+    g[cell.i0] = 0.0
+    Hv[cell.i0] = 0.0
+    # 1e-13 with oversample 2.5; 1e-7 on the default (cubic-alias-free) grid
+    assert np.abs(Hv - T * g).max() < 1e-10 * np.abs(g).max()

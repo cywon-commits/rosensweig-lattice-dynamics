@@ -36,6 +36,7 @@ QMAG = 1e-2
 NMAX_BRANCH = 4
 RMAX = 0.08
 RMAX_MAPPED = 0.4
+OVERSAMPLE_MAPPED = 2.5  # grid oversampling against aliasing of the map coefficients
 
 
 def commit():
@@ -53,16 +54,16 @@ def modes(st):
 def main(mu, nmax=5, targets=None, mapped=None):
     """mapped: None (CS series) or (ns, depth) of the mapped Fourier-Chebyshev solver."""
     if mapped is None:
-        kw, rmax, tag = {}, RMAX, ""
+        kw, rmax, tag, over = {}, RMAX, "", 1.0
     else:
         kw = dict(dn="mapped", backend=MappedDN(ns=mapped[0], depth=mapped[1]))
-        rmax, tag = RMAX_MAPPED, "_mapped"
+        rmax, tag, over = RMAX_MAPPED, "_mapped", OVERSAMPLE_MAPPED
 
     def DNModel_(eps):
         return DNModel(eps, mu, **kw)
 
     b = (mu - 1) / (mu + 1)
-    cell = HexCell(nmax=NMAX_BRANCH)
+    cell = HexCell(nmax=NMAX_BRANCH, oversample=over)
     m = DNModel_(-0.006 * b)
     sol = HexSolver(cell, m)
     st = sol.solve(R0=m.hex_lower_branch_guess())
@@ -81,7 +82,7 @@ def main(mu, nmax=5, targets=None, mapped=None):
         mt = DNModel_(et)
         solb = HexSolver(cell, mt)
         ab = (solb.B.T @ s0.c.real) / np.sum(solb.B, axis=0)
-        cellf = HexCell(nmax=nmax)
+        cellf = HexCell(nmax=nmax, oversample=over)
         solt = HexSolver(cellf, mt)
         a0 = np.zeros(len(solt.orbits))
         a0[:len(ab)] = ab
@@ -94,7 +95,7 @@ def main(mu, nmax=5, targets=None, mapped=None):
         cT0, _ = phonon_prediction(mt, kp)
         # error estimate: same lattice, one resolution step lower
         nlo = max(NMAX_BRANCH, nmax - 1)
-        sl = HexSolver(HexCell(nlo, kp), mt)
+        sl = HexSolver(HexCell(nlo, kp, oversample=over), mt)
         al = np.zeros(len(sl.orbits))
         al[:len(ab)] = ab
         lo = sl.solve(a0=al, tol=1e-10)
@@ -115,7 +116,7 @@ def main(mu, nmax=5, targets=None, mapped=None):
              nmax=nmax, nmax_branch=NMAX_BRANCH, order=m.order, qmag=QMAG, commit=commit(),
              dn="series" if mapped is None else "mapped",
              ns=np.nan if mapped is None else mapped[0],
-             depth=np.nan if mapped is None else mapped[1])
+             depth=np.nan if mapped is None else mapped[1], oversample=over)
     print("wrote", out)
 
 
