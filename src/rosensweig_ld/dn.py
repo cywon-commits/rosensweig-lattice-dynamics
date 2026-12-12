@@ -16,9 +16,12 @@ where G(zeta) is the DN operator of the region below z = zeta (outward normal (-
 and G(-zeta) that of the region above, reflected. H_i is chosen so that the flat-surface
 coefficient A_m = mu (mu - 1)^2 H_i^2 / (mu + 1) equals 2 (1 + eps).
 
-DN operator: the Craig-Sulem field expansion (Taylor expansion of exp(|k| zeta)) to a
-given order, evaluated pseudospectrally on the cell grid. It converges for small slopes;
-larger amplitudes need the boundary-integral version (plan stage 4).
+DN operator, two backends (`dn=`):
+  "series"  Craig-Sulem field expansion (Taylor expansion of exp(|k| zeta)) to a given order,
+            evaluated pseudospectrally; converges for k_c R <~ 0.08 (k_c zeta_max <~ 0.55).
+  "mapped"  non-perturbative mapped Fourier-Chebyshev Laplace solve (mapped.py), with the
+            surface derivative from the shape-derivative formula; spectrally convergent
+            for any smooth surface (tested to k_c zeta_max = 1.3).
 
 Linearisation: every quantity is carried as a `Dual` = (value, tangent), where the value
 is periodic and the tangent is the periodic part of a Bloch function at q. Products use
@@ -190,10 +193,17 @@ def dn_apply(ctx, zeta, psi, order=8):
 
 # ------------------------------------------------------------ the model
 class DNModel(Model):
-    def __init__(self, eps=0.0, mu=2.0, order=8):
+    def __init__(self, eps=0.0, mu=2.0, order=8, dn="series", ns=24, backend=None):
         self.eps = float(eps)
         self.mu = float(mu)
         self.order = int(order)
+        self.dn = dn
+        self.ns = ns
+        if dn == "mapped":
+            from .mapped import MappedDN
+            self.backend = backend if backend is not None else MappedDN(ns=ns)
+        else:
+            self.backend = None
         self.A_m = 2.0 * np.sqrt(RHO * GRAV * SIGMA) * (1.0 + self.eps)
         self.H_i = np.sqrt(self.A_m * (self.mu + 1) / (self.mu * (self.mu - 1) ** 2))
         self.beta = (self.mu - 1) / (self.mu + 1)
@@ -210,13 +220,18 @@ class DNModel(Model):
             z0 = ctx0.to_grid(c).real
             A0 = self._A(ctx0, z0)
             D = Hi * (1.0 - self.mu)
-            rhs = D * ctx0.to_basis(dn_apply(ctx0, Dual(-z0), Dual(z0), self.order).v)
+            rhs = D * ctx0.to_basis(self.G_apply(ctx0, Dual(-z0), Dual(z0 + 0j)).v)
             xi0 = ctx0.to_grid(self._solve(A0, rhs, ctx0))
             self._cache[key] = (ctx0, z0, A0, xi0)
         return self._cache[key]
 
     def with_eps(self, eps):
-        return DNModel(eps, self.mu, self.order)
+        return DNModel(eps, self.mu, self.order, self.dn, self.ns, self.backend)
+
+    def G_apply(self, ctx, zeta, psi):
+        if self.backend is not None:
+            return self.backend.apply(ctx, zeta, psi)
+        return dn_apply(ctx, zeta, psi, self.order)
 
     def L(self, k):
         return L_flat(k, self.eps)
@@ -227,6 +242,8 @@ class DNModel(Model):
     # ---------------------------------------------------- building blocks
     def _dn_matrix(self, ctx, z0, sign=1.0):
         """G(sign * zeta0) on Bloch functions at ctx.q, as a K x K matrix."""
+        if self.backend is not None:
+            return self.backend.matrix(ctx, np.ascontiguousarray(sign * z0))
         E = ctx.to_grid(np.eye(ctx.cell.K))
         out = dn_apply(ctx, Dual(sign * z0), Dual(np.zeros_like(z0), E), self.order)
         return ctx.to_basis(out.t).T
@@ -243,12 +260,12 @@ class DNModel(Model):
 
     def _magnetic_residual(self, ctx, zeta, xi, Hi):
         D = Hi * (1.0 - self.mu)  # H_i - H_o
-        return (self.mu * dn_apply(ctx, zeta, xi, self.order)
-                + dn_apply(ctx, -zeta, xi - D * zeta, self.order))
+        return (self.mu * self.G_apply(ctx, zeta, xi)
+                + self.G_apply(ctx, -zeta, xi - D * zeta))
 
     def traction(self, ctx, zeta, xi, Hi):
         """f = (mu - 1)/2 (mu H_n^2 + H_t^2) on the fluid side, as a Dual."""
-        gxi = dn_apply(ctx, zeta, xi, self.order)
+        gxi = self.G_apply(ctx, zeta, xi)
         zx, zy = ctx.grad(zeta)
         xx, xy = ctx.grad(xi)
         s2 = 1.0 + zx * zx + zy * zy
