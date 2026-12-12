@@ -13,6 +13,10 @@ from .bloch_or import (
     dirac_levels_prediction,
 )
 from .transmission import traction_collocation, traction_second_order
+from .lattice import HexCell
+from .toy import ToyModel
+from .static import HexSolver, StaticState, stress_free_kp, refine_fold
+from .bloch import bloch_eigs, gamma_pattern_modes, acoustic_speeds, phonon_prediction
 
 __all__ = [
     "L",
@@ -26,4 +30,14 @@ __all__ = [
     "dirac_levels_prediction",
     "traction_collocation",
     "traction_second_order",
+    "HexCell",
+    "ToyModel",
+    "HexSolver",
+    "StaticState",
+    "stress_free_kp",
+    "refine_fold",
+    "bloch_eigs",
+    "gamma_pattern_modes",
+    "acoustic_speeds",
+    "phonon_prediction",
 ]
