@@ -1,6 +1,6 @@
 """Phonons of nonlinear static hexagons in the full DN model (plan stage 4; (I-3), (I-6), (I-7)).
 
-    python scripts/dn_phonons.py MU [NMAX] [--mapped [NS DEPTH]]
+    python scripts/dn_phonons.py MU [NMAX] [--mapped [NS DEPTH]] [--targets e1,e2,...]
         -> data/dn_phonons_muMU.npz   (NMAX default 5; with --mapped: dn_phonons_muMU_mapped.npz)
 
 1. Continue the hexagon branch from onset (lower branch, eps < 0) through the saddle
@@ -36,6 +36,7 @@ QMAG = 1e-2
 NMAX_BRANCH = 4
 RMAX = 0.08
 RMAX_MAPPED = 0.4
+EPS_MAX_MAPPED = 0.21
 OVERSAMPLE_MAPPED = 2.5  # grid oversampling against aliasing of the map coefficients
 
 
@@ -69,13 +70,16 @@ def main(mu, nmax=5, targets=None, mapped=None):
     st = sol.solve(R0=m.hex_lower_branch_guess())
     ds = 0.012 * b
     br, folds = sol.continuation(st, ds=ds, steps=400, direction=-1,
-                                 eps_range=(-1, 0.03), stop=lambda s: s.R > rmax)
+                                 eps_range=(-1, 0.03 if mapped is None else EPS_MAX_MAPPED), stop=lambda s: s.R > rmax)
     esn, Rsn = refine_fold(br, folds[0])
     print(f"mu {mu}: fold eps_sn {esn:.6f} R_sn {Rsn:.5f}", flush=True)
     upper = [s for s in br[folds[0]:] if s.R > Rsn]
     eu = np.array([s.eps for s in upper])
     if targets is None:
-        targets = np.linspace(esn + 0.15 * abs(esn), eu.max(), 5)
+        targets = np.linspace(esn + 0.15 * abs(esn), min(eu.max(), 0.03), 5)
+        suffix = ""
+    else:
+        suffix = "_t" + "_".join(f"{t:g}" for t in targets)
     rows = []
     for et in targets:
         s0 = upper[int(np.argmin(np.abs(eu - et)))]
@@ -107,7 +111,7 @@ def main(mu, nmax=5, targets=None, mapped=None):
               f"(nmax {nlo}: {cTl / cT0:.5f}) cL/cT {cL / cT:.5f} | pinned cT/0.5 {cT1 / 0.5:.5f} "
               f"cL/cT {cL1 / cT1:.5f} | modes {np.round(md, 5)} "
               f"B/pred {md[3] / mt.omega2_B_prediction(free.R):.4f}", flush=True)
-    out = Path(__file__).resolve().parents[1] / "data" / f"dn_phonons_mu{mu:g}{tag}{'' if mapped is None else f'_n{nmax}'}.npz"
+    out = Path(__file__).resolve().parents[1] / "data" / f"dn_phonons_mu{mu:g}{tag}{'' if mapped is None else f'_n{nmax}'}{suffix}.npz"
     np.savez(out, columns=np.array(["mu", "eps", "kp_star", "R", "cT", "cL", "R_pinned",
                                     "cT_pinned", "cL_pinned", "w2_E1", "w2_A1", "w2_E2",
                                     "w2_B1", "w2_B1_pred", "cT_lowres", "cL_lowres"]),
@@ -122,10 +126,14 @@ def main(mu, nmax=5, targets=None, mapped=None):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    mp = None
+    mp, tg = None, None
+    if "--targets" in args:
+        i = args.index("--targets")
+        tg = [float(x) for x in args[i + 1].split(",")]
+        args = args[:i] + args[i + 2:]
     if "--mapped" in args:
         i = args.index("--mapped")
         rest = args[i + 1:]
         mp = (int(rest[0]) if rest else 24, float(rest[1]) if len(rest) > 1 else 1.5)
         args = args[:i]
-    main(float(args[0]), int(args[1]) if len(args) > 1 else 5, mapped=mp)
+    main(float(args[0]), int(args[1]) if len(args) > 1 else 5, targets=tg, mapped=mp)
