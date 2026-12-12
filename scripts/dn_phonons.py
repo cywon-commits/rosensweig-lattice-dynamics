@@ -10,7 +10,8 @@
 3. Acoustic speeds c_T, c_L at |q| = QMAG, Gamma-point modes (E1, A1, E2, B1).
 
 The branch is traced at NMAX_BRANCH; the target states are re-solved at NMAX (default 5),
-and the speeds are also computed at NMAX_BRANCH on the same lattice as an error estimate.
+and the speeds are also computed at max(NMAX_BRANCH, NMAX - 1) on the same lattice as an
+error estimate.
 QMAG = 1e-2: at smaller q a q-independent error ~1e-8 in omega^2 (truncation edge of the
 basis) contaminates c = omega/q; at 1e-2 the speeds agree across nmax = 4, 5, 6 to 2e-3.
 
@@ -91,17 +92,21 @@ def main(mu, nmax=5, targets=None, mapped=None):
         kp, free = stress_free_kp(mt, state=pinned, tol=1e-7)
         cT, cL = acoustic_speeds(free, QMAG)
         cT0, _ = phonon_prediction(mt, kp)
-        # error estimate: same lattice, branch resolution
-        lo = HexSolver(HexCell(NMAX_BRANCH, kp), mt).solve(a0=ab, tol=1e-10)
+        # error estimate: same lattice, one resolution step lower
+        nlo = max(NMAX_BRANCH, nmax - 1)
+        sl = HexSolver(HexCell(nlo, kp), mt)
+        al = np.zeros(len(sl.orbits))
+        al[:len(ab)] = ab
+        lo = sl.solve(a0=al, tol=1e-10)
         cTl, cLl = acoustic_speeds(lo, QMAG)
         md = modes(free)
         rows.append([mu, et, kp, free.R, cT, cL, pinned.R, cT1, cL1] + md
                     + [mt.omega2_B_prediction(free.R), cTl, cLl])
         print(f"  eps {et:+.5f} kp* {kp:.5f} R {free.R:.4f} | stress-free cT/cT0 {cT / cT0:.5f} "
-              f"(nmax {NMAX_BRANCH}: {cTl / cT0:.5f}) cL/cT {cL / cT:.5f} | pinned cT/0.5 {cT1 / 0.5:.5f} "
+              f"(nmax {nlo}: {cTl / cT0:.5f}) cL/cT {cL / cT:.5f} | pinned cT/0.5 {cT1 / 0.5:.5f} "
               f"cL/cT {cL1 / cT1:.5f} | modes {np.round(md, 5)} "
               f"B/pred {md[3] / mt.omega2_B_prediction(free.R):.4f}", flush=True)
-    out = Path(__file__).resolve().parents[1] / "data" / f"dn_phonons_mu{mu:g}{tag}.npz"
+    out = Path(__file__).resolve().parents[1] / "data" / f"dn_phonons_mu{mu:g}{tag}{'' if mapped is None else f'_n{nmax}'}.npz"
     np.savez(out, columns=np.array(["mu", "eps", "kp_star", "R", "cT", "cL", "R_pinned",
                                     "cT_pinned", "cL_pinned", "w2_E1", "w2_A1", "w2_E2",
                                     "w2_B1", "w2_B1_pred", "cT_lowres", "cL_lowres"]),
