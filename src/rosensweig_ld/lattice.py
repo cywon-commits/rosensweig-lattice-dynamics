@@ -30,6 +30,19 @@ CHAR_TABLE = {
 CLASS_SIZES = np.array([1, 2, 2, 1, 3, 3])
 
 
+def _fft_size(n):
+    """Smallest odd n' >= n with prime factors in {3, 5, 7} (odd: no Nyquist mode; smooth: fast FFT)."""
+    m = n + (1 - n % 2)
+    while True:
+        k = m
+        for p in (3, 5, 7):
+            while k % p == 0:
+                k //= p
+        if k == 1:
+            return m
+        m += 2
+
+
 def _rot(mn):
     m, n = mn
     return (m - n, m)
@@ -65,7 +78,7 @@ class HexCell:
         mmax = int(np.abs(self.idx).max())
         self.mmax = mmax
         # products up to cubic order are alias-free on the retained band
-        self.M = M if M is not None else 4 * mmax + 2
+        self.M = M if M is not None else _fft_size(4 * mmax + 3)
 
         # group elements as index permutations: perm[g][i] = index of g^-1 G_i
         self.ops, self.op_class = self._group()

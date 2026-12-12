@@ -109,3 +109,11 @@ def test_saddle_node_and_A1_softening(cell):
     # beyond the fold (lower branch) the breathing mode is unstable
     lower = [s for s in br[folds[0] + 3:] if s.R > 0]
     assert all(modes_by_irrep(s)["A1"][0] < 0 for s in lower)
+
+
+def test_line_integral_energy(cell):
+    # base.Model.energy (used for models without a closed-form energy, e.g. DN)
+    from rosensweig_ld.base import Model
+    m = ToyModel(0.01, 0.1, 1.0)
+    st = HexSolver(cell, m).solve()
+    assert Model.energy(m, cell, st.c) == pytest.approx(m.energy(cell, st.c), rel=1e-12)

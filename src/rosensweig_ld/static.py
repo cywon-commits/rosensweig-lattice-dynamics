@@ -4,8 +4,8 @@ continuation in eps.
 Unknowns are one real amplitude per C6v orbit of reciprocal vectors (G = 0 excluded:
 mass conservation, its equation carries the Lagrange multiplier). Inversion symmetry
 pins the translation gauge, so the reduced Hessian is regular away from folds. The
-reduced equations are the gradient of the reduced energy, r = B^T dF/dc, and the
-Jacobian is B^T U'' B with U'' = diag L(|G|) + [multiplication by local_curv(zeta0)].
+reduced equations are the gradient of the reduced energy, r = B^T dU/dc, and the
+Jacobian is B^T U'' B (the model's exact Hessian at q = 0, see base.Model).
 Theta = 0 (up hexagons, spikes at zeta > 0) and Theta = pi are both in this sector;
 the branch is chosen by the sign of the initial guess.
 """
@@ -37,9 +37,7 @@ class StaticState:
         return self.cell.to_grid(self.c).real
 
     def energy(self):
-        z = self.grid()
-        quad = 0.5 * np.sum(self.model.L(self.cell.Gnorm) * np.abs(self.c) ** 2)
-        return quad + np.mean(self.model.local_energy(z))
+        return self.model.energy(self.cell, self.c)
 
 
 class HexSolver:
@@ -57,27 +55,16 @@ class HexSolver:
     def coeffs(self, a):
         return self.B @ a
 
-    def gradient(self, c, model):
-        z = self.cell.to_grid(c).real
-        g = model.L(self.cell.Gnorm) * c + self.cell.from_grid(model.local_grad(z))
-        g[self.cell.i0] = 0.0
-        return g
-
-    def hessian(self, c, model):
-        z = self.cell.to_grid(c).real
-        H = self.cell.conv_matrix(model.local_curv(z))
-        H[np.diag_indices_from(H)] += model.L(self.cell.Gnorm)
-        return H
-
     def reduced(self, a, model):
         c = self.coeffs(a)
-        r = (self.B.T @ self.gradient(c, model)).real
-        J = (self.B.T @ self.hessian(c, model) @ self.B).real
-        return r, J
+        r = (self.B.T @ model.gradient(self.cell, c)).real
+        HB = model.hessian_apply(self.cell, c, (0.0, 0.0), self.B.astype(complex))
+        J = (self.B.T @ HB).real
+        return r, 0.5 * (J + J.T)
 
     def r_eps(self, a, model):
         c = self.coeffs(a)
-        return (self.B.T @ (model.dL_deps(self.cell.Gnorm) * c)).real
+        return (self.B.T @ model.dgrad_deps(self.cell, c)).real
 
     # --------------------------------------------------------------- Newton
     def initial_guess(self, R):
@@ -103,11 +90,12 @@ class HexSolver:
 
     # --------------------------------------------------------- continuation
     def continuation(self, state, ds=0.01, steps=200, eps_range=(-np.inf, np.inf),
-                     direction=-1.0, tol=1e-11, maxit=30):
+                     direction=-1.0, tol=1e-11, maxit=30, stop=None):
         """Pseudo-arclength continuation from a converged state.
 
         Returns a list of StaticState along the branch and the index list of folds
-        (sign changes of d eps / ds). `direction` sets the initial sign of d eps.
+        (sign changes of d eps / ds). `direction` sets the initial sign of d eps;
+        `stop(state) -> bool` ends the run (e.g. an amplitude limit of the model).
         """
         a = (self.B.T @ state.c.real) / np.sum(self.B, axis=0)
         y = np.append(a, state.eps)
@@ -153,6 +141,8 @@ class HexSolver:
             branch.append(StaticState(self.cell, m, self.coeffs(y[:-1]), True, {}))
             if not (eps_range[0] <= y[-1] <= eps_range[1]):
                 break
+            if stop is not None and stop(branch[-1]):
+                break
         return branch, folds
 
 
@@ -162,33 +152,40 @@ def _null_vector(A):
     return v / np.linalg.norm(v)
 
 
-def stress_free_kp(model, nmax=6, kp0=None, R0=None, tol=1e-10, maxit=40):
+def stress_free_kp(model, nmax=6, kp0=None, R0=None, state=None, tol=1e-10, maxit=40, h=1e-3):
     """Lattice wavenumber at which the static pattern carries no isotropic pre-stress:
     the minimum over kp of the energy per area F(kp) of the hexagon solution.
-    Leading order: kp = argmin L = A_m / (2 sigma). Returns (kp, state)."""
+    Leading order: kp = argmin L = A_m / (2 sigma). Warm start from R0 (first-star
+    amplitude) or from a converged `state` (all orbit amplitudes). Returns (kp, state)."""
     from .lattice import HexCell
 
-    def F(kp, guess):
-        cell = HexCell(nmax=nmax, kp=kp)
-        st = HexSolver(cell, model).solve(R0=guess)
-        return st.energy(), st
+    if state is not None:
+        nmax = state.cell.nmax
+        kp = kp0 if kp0 is not None else state.cell.kp
+        sol0 = HexSolver(state.cell, model)
+        a = (sol0.B.T @ state.c.real) / np.sum(sol0.B, axis=0)
+    else:
+        kp = kp0 if kp0 is not None else 1.0 + model.eps
+        R = R0 if R0 is not None else model.hex_amplitude_guess()
+        a = None
 
-    kp = kp0 if kp0 is not None else 1.0 + model.eps
-    R = R0 if R0 is not None else model.hex_amplitude_guess()
-    h = 1e-3
+    def F(kp, a):
+        cell = HexCell(nmax=nmax, kp=kp)
+        sol = HexSolver(cell, model)
+        st = sol.solve(a0=a) if a is not None else sol.solve(R0=R)
+        a_new = (sol.B.T @ st.c.real) / np.sum(sol.B, axis=0)
+        return st.energy(), st, a_new
+
     for _ in range(maxit):
-        fm, _ = F(kp - h, R)
-        f0, st = F(kp, R)
-        fp, _ = F(kp + h, R)
-        d1 = (fp - fm) / (2 * h)
-        d2 = (fp - 2 * f0 + fm) / h**2
-        step = -d1 / d2
+        fm, _, _ = F(kp - h, a)
+        f0, st, a = F(kp, a)
+        fp, _, _ = F(kp + h, a)
+        step = -0.5 * h * (fp - fm) / (fp - 2 * f0 + fm)
         kp += step
-        R = st.R
         if abs(step) < tol:
             break
-        h = min(1e-3, max(abs(step), 1e-5))
-    _, st = F(kp, R)
+        h = min(h, max(abs(step), 1e-5))
+    _, st, _ = F(kp, a)
     return kp, st
 
 

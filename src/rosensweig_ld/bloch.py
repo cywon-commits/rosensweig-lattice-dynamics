@@ -1,9 +1,9 @@
-"""Bloch eigenproblem around a static pattern: omega^2 dzeta = rho^-1 G U''[zeta0] dzeta.
+"""Bloch eigenproblem around a static pattern: omega^2 dzeta = rho^-1 G(zeta0) U''[zeta0] dzeta.
 
-Solved in the symmetrised form D^{1/2} H(q) D^{1/2} w = rho omega^2 w (Hermitian), where
-H(q)_{GG'} = L(|q+G|) delta_{GG'} + [local_curv(zeta0)]^(G - G') and D = mobility(|q+G|).
-At q = 0 the G = 0 row is dropped (mass conservation; G0 annihilates it).
-The physical displacement is dzeta = D^{1/2} w.
+Solved in the symmetrised form G^{1/2} U''(q) G^{1/2} w = rho omega^2 w (Hermitian), with
+U''(q) and G(q) = G(zeta0) on Bloch functions supplied by the model (base.Model).
+At q = 0 the G = 0 row is dropped (mass conservation; G annihilates constants).
+The physical displacement is dzeta = G^{1/2} w.
 """
 
 import numpy as np
@@ -11,27 +11,30 @@ import numpy as np
 from .model import RHO
 
 
+def _herm(A):
+    return 0.5 * (A + A.conj().T)
+
+
 def bloch_operator(state, q):
     cell, model = state.cell, state.model
     q = np.asarray(q, float)
     kq = np.linalg.norm(cell.G + q, axis=1)
-    z = state.grid()
-    H = cell.conv_matrix(model.local_curv(z))
-    H[np.diag_indices_from(H)] += model.L(kq)
-    d = np.sqrt(model.mobility(kq))
     keep = kq > 1e-12
-    S = (d[:, None] * H * d[None, :])[np.ix_(keep, keep)] / RHO
-    S = 0.5 * (S + S.conj().T)
-    return S, d[keep], keep
+    H = _herm(model.hessian(cell, state.c, q)[np.ix_(keep, keep)])
+    Gm = _herm(model.mobility(cell, state.c, q)[np.ix_(keep, keep)])
+    g, U = np.linalg.eigh(Gm)
+    Gh = (U * np.sqrt(np.clip(g, 0, None))) @ U.conj().T
+    S = _herm(Gh @ H @ Gh) / RHO
+    return S, Gh, keep
 
 
 def bloch_eigs(state, q, vectors=False):
-    S, d, keep = bloch_operator(state, q)
+    S, Gh, keep = bloch_operator(state, q)
     if not vectors:
         return np.linalg.eigvalsh(S)
     w2, W = np.linalg.eigh(S)
     V = np.zeros((state.cell.K, W.shape[1]), complex)
-    V[keep] = d[:, None] * W  # dzeta coefficients
+    V[keep] = Gh @ W  # dzeta coefficients
     return w2, V, W, keep
 
 
@@ -77,5 +80,5 @@ def acoustic_speeds(state, qmag=1e-2, angle=0.0):
 
 def phonon_prediction(model, kp=1.0):
     """(I-3): c_T^2 = L''(kp) G0(kp) / (8 rho), c_L = sqrt3 c_T (deep layer, L'' = 2 sigma)."""
-    cT = np.sqrt(2.0 * model.mobility(kp) / (8.0 * RHO))
+    cT = np.sqrt(2.0 * model.G0(kp) / (8.0 * RHO))
     return cT, np.sqrt(3.0) * cT

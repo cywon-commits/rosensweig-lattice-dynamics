@@ -6,21 +6,18 @@ with L(k) = rho g + sigma k^2 - A_m |k| the flat-surface stiffness of the full p
 G0 = |k| the deep-water mobility. The local cubic/quartic terms stand in for the magnetic
 vertex: the reduction (I-1)-(I-3) does not depend on them. Units rho = g = sigma = 1.
 
-A model exposes what the static solver and the Bloch problem need:
-    L(k)             flat stiffness on |k|
-    mobility(k)      Fourier symbol of G(zeta0) at zeta0 = 0 (here exact: G = G0)
-    local_grad(z)    nonlinear part of dF/dzeta as a pointwise function of zeta
-    local_curv(z)    its derivative (the multiplication part of U'')
-    local_energy(z)  nonlinear energy density
-    dL_deps(k)       derivative of L with respect to eps (for continuation)
+The nonlinearity is pointwise (local_grad, local_curv, local_energy), so U'' on Bloch
+functions is diag L(|q+G|) plus a convolution, and the mobility is diag G0(|q+G|).
+Interface: see base.Model.
 """
 
 import numpy as np
 
+from .base import Model
 from .model import RHO, L as L_flat
 
 
-class ToyModel:
+class ToyModel(Model):
     def __init__(self, eps=0.0, gamma=0.1, g4=1.0):
         self.eps = float(eps)
         self.gamma = float(gamma)
@@ -35,8 +32,31 @@ class ToyModel:
     def dL_deps(self, k):
         return -2.0 * np.abs(k)
 
-    def mobility(self, k):
+    def G0(self, k):
         return np.abs(k)
+
+    # --------------------------------------------------------- Model interface
+    def gradient(self, cell, c):
+        z = cell.to_grid(c).real
+        g = self.L(cell.Gnorm) * c + cell.from_grid(self.local_grad(z))
+        g[cell.i0] = 0.0
+        return g
+
+    def hessian_apply(self, cell, c, q, V):
+        kq = np.linalg.norm(cell.G + np.asarray(q, float), axis=1)
+        H = cell.conv_matrix(self.local_curv(cell.to_grid(c).real))
+        H[np.diag_indices_from(H)] += self.L(kq)
+        return H @ V
+
+    def mobility(self, cell, c, q):
+        return np.diag(self.G0(np.linalg.norm(cell.G + np.asarray(q, float), axis=1))).astype(complex)
+
+    def dgrad_deps(self, cell, c):
+        return self.dL_deps(cell.Gnorm) * c
+
+    def energy(self, cell, c):
+        quad = 0.5 * np.sum(self.L(cell.Gnorm) * np.abs(c) ** 2)
+        return quad + np.mean(self.local_energy(cell.to_grid(c).real))
 
     def local_grad(self, z):
         return -self.gamma * z**2 + self.g4 * z**3
@@ -61,4 +81,4 @@ class ToyModel:
     def omega2_B_prediction(self, R, kp=1.0):
         """Triad-phase mode: K = 4 gamma R^3 (from F3 = -4 gamma R^3 cos Theta),
         I = 2 rho R^2 / (3 G0(kp)) => omega_B^2 = 6 gamma G0(kp) R / rho."""
-        return 6.0 * self.gamma * self.mobility(kp) * R / RHO
+        return 6.0 * self.gamma * self.G0(kp) * R / RHO
