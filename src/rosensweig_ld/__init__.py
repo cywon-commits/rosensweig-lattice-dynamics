@@ -13,6 +13,7 @@ from .bloch_or import (
     dirac_levels_prediction,
 )
 from .transmission import traction_collocation, traction_second_order
+from .hexcell import HexCell
 
 __all__ = [
     "L",
@@ -26,4 +27,5 @@ __all__ = [
     "dirac_levels_prediction",
     "traction_collocation",
     "traction_second_order",
+    "HexCell",
 ]
