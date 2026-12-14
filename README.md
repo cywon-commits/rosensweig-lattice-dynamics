@@ -113,8 +113,26 @@ c_T/cT0 = 1.072/1.047/1.044/1.045, c_L/c_T = 1.706/1.727/1.730/1.731, omega^2_E2
 at eps = 0.2) slows the spectral convergence but does not stop it, so the boundary-integral
 DN is not needed for mu_r = 2 up to eps = 0.2.
 
+## mu_r = 3, 10: where the spectral solver stops (`data/dn_mapped_probe_mu3_mu10.npz`)
+
+The cones of larger mu_r are narrow spikes (k_c zeta_max / k_c R ~ 12-20, against 8 for
+mu_r = 2), and the Fourier resolution converges slowly or not at all:
+
+- mu_r = 3: fold at eps_sn ~ -0.124, k_c R_sn ~ 0.12 (branch at nmax 6; not yet checked at
+  higher nmax). On the upper branch at eps = -0.084, nmax 6/7/8 give k_c R = 0.1875/0.1807/0.1772
+  and c_T/0.5 = -/0.876/0.868 (nmax 6 is unresolved: Goldstone at 1e-4). The error halves
+  per nmax step, so nmax 8 leaves 1-2 %, and it grows with eps.
+- mu_r = 10: the lower branch runs far subcritical. At eps = -0.11 it is converged
+  (k_c R = 0.0402, k_c zeta_max = 0.44); at eps = -0.23 and -0.35 k_c R keeps falling with nmax
+  (0.052 -> 0.038 over nmax 4-8 at eps = -0.23) while zeta_max stays fixed: the tip sharpens
+  beyond the basis. At nmax 4 the branch runs to eps = -0.79 with k_c zeta_max = 13, an
+  unresolved artefact.
+
+These need a discretisation that resolves the tip locally (boundary integral with
+adaptive panels), as planned for this case.
+
 ## Next
 
-mu_r = 3, 10 with the mapped DN (taller cones; BEM if the spectral convergence stalls), Newton-Krylov
+Boundary-integral DN with tip-adapted panels for mu_r = 3, 10 (the spectral solver stalls there, see above), Newton-Krylov
 in place of the dense Newton, finite depth (I-4), viscosity (I-5), and the C3v sector for
 Theta != 0 (paper II).
