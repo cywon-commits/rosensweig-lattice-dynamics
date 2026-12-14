@@ -8,7 +8,7 @@ figure made from them. Findings are summarised in `notes/self_consistent_cycle.m
 
 Units: l_c = sqrt(sigma/rho g) = 1, pressure sqrt(rho g sigma) = 1, mu0 = 1, linear
 magnetization mu = 1 + chi, Lambda = chi/(2 + chi). Field parameter r = M/M_c with
-M_c^2 = 2(1 + 1/mu) (not the package's eps).
+M_c^2 = 2(1 + 1/mu); eps = r^2 - 1 is the package's eps.
 
 | Folder | Contents | Main result |
 | --- | --- | --- |
