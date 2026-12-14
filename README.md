@@ -39,7 +39,7 @@ pytest
 | `test_magnetic_traction.py` | finite-mu cubic vertex = beta x (mu -> inf vertex), residual O(zeta^3) |
 | `test_bragg_gap_1d.py` | 1D Bragg gap g k_c^2 R [1/4 - eps + beta (1 + eps)] |
 | `test_kpoint_dirac.py` | C3v Dirac doublet at Theta = 0; gap 2 sqrt3 t sin(Theta/3) |
-| `test_hexbloch.py` | Bloch linearization: flat surface L(k), G = |k|; q = 0 Hessian vs finite differences; Goldstone zero modes |
+| `test_hexbloch.py` | Bloch linearization: flat surface L(k), G = |k|; q = 0 Hessian vs finite differences; Goldstone zero modes; symmetry sectors = full spectrum; sum-rule correction |
 | `test_hexcell.py` | nonlinear hexagonal-cell solver: stored chi = 0.5 state, D6 = C2v reduction, cycle contraction (M/M_c)^2 |
 
 ## Nonlinear static solver
@@ -78,14 +78,25 @@ Results at M = M_c, N = 24 (chi = 2: Gamma only, `data/hex_gamma_chi2.json`):
 | --- | --- | --- | --- |
 | 0.5 | 0.051 / 0.098 / 0.145 | 0.487 / 0.488 / 0.499 | 0.827 / 0.841 / 0.864 |
 | 1 | 0.164 / 0.283 / 0.360 | 0.471 / 0.472 / 0.489 | 0.785 / 0.800 / 0.847 |
-| 2 | 0.23 / 0.49 / 0.59 | - / 0.451 / 0.472 | - / 0.766 / 0.817 |
+| 2 | 0.23 / 0.489 / 0.581 | 0.47-0.50* / 0.451 / 0.472 | 0.79-0.82* / 0.766 / 0.817 |
 
 Elastic speeds use c^2 = modulus / rho_eff with the exact Goldstone mass
-rho_eff = <grad h . G(h)^+ grad h>/2. At chi = 2 the translation sector is not resolved at
-N <= 24 (`scripts/hex_gamma_convergence.py`); the optical Gamma levels are stable to 2-4 %.
-Details in `notes/symmetry_elasticity.md`, section 5.
+rho_eff = <grad h . G(h)^+ grad h>/2. *chi = 2: N = 30 with the acoustic-sum-rule correction.
+
+Symmetry sectors (`Sector`, `sectors`, `spectrum`): subgroups of the little group of q with 1D
+characters (Bloch phase on the zone edge) reduce the dense solves 2-4x; the base state is solved
+D6-reduced. At chi = 2 (tip 3 l_c) the translation pair converges only slowly with N (tip
+discretization error; `scripts/hex_gamma_convergence.py`), so `GoldstoneCorrection` imposes the
+acoustic sum rule (rank-2 deflation along K grad h, tip-local Bloch phases); validated at chi = 1
+(corrected N = 18 = uncorrected N = 24).
+
+K point (`scripts/kpoint_theory.py`, `kpoint_dirac.py`, `figures/fig_kpoint_theory.py`): exact
+two-triplet reduction (|k| = 1/sqrt3, 2/sqrt3), O(R) closed forms, order-by-order vertices, and the
+Theta-Dirac mass m/Theta = (2/sqrt3)|alpha^2 tau_a - 2 beta^2 tau_b + 2 alpha beta tau_ab| / v^T M_E v.
+The singlet-doublet splitting nearly cancels, the Dirac mass does not (upper doublet 2.5-3.4x the
+single-triplet O(R) value). Details in `notes/symmetry_elasticity.md`, sections 5-7.
 
 ## Next
 
-Higher resolution (dealiasing or N >= 30 with a matrix-free solver) for chi >= 2; K-point
-three-wave coupling beyond O(R); viscous damping of the bands.
+Tip-refined grids or a matrix-free solver for chi >= 2 without the sum-rule correction;
+Theta != 0 equilibria (tilted field) to test the Dirac-mass formula; viscous damping of the bands.

@@ -49,3 +49,28 @@ def test_gamma_hessian_matches_finite_differences_and_goldstone():
     assert np.abs(K @ gx).max() < 5e-3*np.abs(gx).max()
     w2, _ = omega2(K, bp.dtn([0.0, 0.0]))
     assert np.sort(np.abs(w2))[1] < 1e-4          # two acoustic zero modes (first optical ~0.05)
+
+
+def test_symmetry_sectors_reproduce_full_spectrum():
+    """Sector reduction (subgroup characters, Bloch phases on the BZ edge) gives the full-grid spectrum."""
+    from rosensweig_ld.hexbloch import spectrum, full_operators
+    cf, hf = _state(N=10, Nz=8)
+    bp = BlochProblem(cf, hf)
+    b1, b2 = cf.Bv[:, 0], cf.Bv[:, 1]
+    for q in (np.zeros(2), b1/2, (2*b1 + b2)/3, 0.5*b1 + 0.3*(2*b1 + b2)/3 - 0.3*b1/2):   # Gamma, M, K, M-K edge
+        full = np.sort(omega2(bp.hessian(q), bp.dtn(q))[0])[:8]
+        assert np.abs(spectrum(bp, q, 8)[0] - full).max() < 1e-10
+        Kf, Gf = full_operators(bp, q)
+        assert np.abs(Kf - bp.hessian(q)).max() < 1e-10*np.abs(Kf).max()
+
+
+def test_goldstone_correction_zero_modes():
+    """The acoustic-sum-rule correction makes the translation pair exactly zero at Gamma and keeps the optical levels."""
+    from rosensweig_ld.hexbloch import GoldstoneCorrection, spectrum, spectrum_corrected
+    cf, hf = _state(N=10, Nz=8)
+    bp = BlochProblem(cf, hf)
+    gc = GoldstoneCorrection(bp, 'defl')
+    raw = spectrum(bp, np.zeros(2), 6)[0]
+    cor = spectrum_corrected(bp, np.zeros(2), gc, 6)
+    assert np.abs(cor[:2]).max() < 1e-10
+    assert np.abs(cor[2:5] - raw[2:5]).max() < 1e-8

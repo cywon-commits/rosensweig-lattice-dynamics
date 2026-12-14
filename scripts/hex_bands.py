@@ -3,10 +3,10 @@
 For each chi: D6 equilibrium at the stress-free lattice wavenumber k* (data/hex_elastic.json),
 M = M_c; then along Gamma-M-K-Gamma the Bloch Hessian K_q and hydrodynamic DtN G_q
 (rosensweig_ld.hexbloch, exact linearization of the hexcell discretization), and
-omega^2 = eig(G_q K_q). Writes data/hex_bands_chi<chi>_N<N>.json; K and G at Gamma, M, K
-are kept in $CS_WORKDIR/.cache (or /tmp) for the symmetry analysis.
+omega^2 = eig(G_q K_q). Writes data/hex_bands_chi<chi>_N<N>.json; (earlier runs also cached
+K and G at Gamma, M, K for scripts/hex_bands_analysis.py).
 
-Usage: python scripts/hex_bands.py CHI N NZ AMP [CHI N NZ AMP ...]
+Usage: python scripts/hex_bands.py CHI N NZ AMP [CHI N NZ AMP ...] [goldstone]\n(symmetry sectors; with 'goldstone' the acoustic-sum-rule correction is applied and raw spectra are kept)
 """
 import json
 import os
@@ -19,7 +19,7 @@ import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from rosensweig_ld.hexcell import HexCell                     # noqa: E402
-from rosensweig_ld.hexbloch import BlochProblem, full_cell, omega2   # noqa: E402
+from rosensweig_ld.hexbloch import BlochProblem, full_cell, omega2, sectors, GoldstoneCorrection   # noqa: E402
 
 A0 = 4*np.pi/np.sqrt(3)*np.array([[1.0, 0.5], [0.0, np.sqrt(3)/2]])
 CACHE = pathlib.Path(os.environ.get("CS_WORKDIR", "/tmp")) / ".cache" / "hex_bands"
@@ -44,7 +44,7 @@ def path_points(b1, b2):
     return np.array(pts), s, labels, M, K
 
 
-def run(chi, N, Nz, amp):
+def run(chi, N, Nz, amp, correct=False):
     el = json.loads((ROOT / "data" / "hex_elastic.json").read_text())[str(float(chi))]
     kstar = el["kstar"]
     A = A0/kstar
@@ -55,26 +55,33 @@ def run(chi, N, Nz, amp):
     assert ok, "equilibrium not converged"
     cf = full_cell(chi, N, Nz, A)
     hf = h[red.orb]
-    res0 = float(np.abs(cf.T(hf) - hf).max())
+    res0 = float(np.abs(red.T(h) - h).max())          # D6-reduced (the full-grid map needs a 2*N^2*Nz dense solve)
     bp = BlochProblem(cf, hf)
+    gc = GoldstoneCorrection(bp, 'defl') if correct else None
     # first-shell Fourier amplitude R (h ~ sum_j 2R cos(G_j.x) + ...)
     R1 = float(cf.w @ (hf*np.cos(cf.xy @ b1)))
     pts, s, labels, M, K = path_points(b1, b2)
     CACHE.mkdir(parents=True, exist_ok=True)
     out = dict(chi=chi, N=N, Nz=Nz, kstar=kstar, tip=float(hf.max()), h2=float(cf.w @ hf**2), R1=R1,
                residual=res0, b1=b1.tolist(), b2=b2.tolist(), M=M.tolist(), K=K.tolist(),
-               q=pts.tolist(), s=s.tolist(), labels=labels, omega2=[], asymK=[], asymG=[])
-    tag = f"chi{chi:g}_N{N}"
+               q=pts.tolist(), s=s.tolist(), labels=labels, omega2=[], omega2_raw=[], asymK=[], asymG=[],
+               goldstone=(gc.defect.tolist() if gc else None))
+    tag = f"chi{chi:g}_N{N}" + ("_gc" if correct else "")
     for i, q in enumerate(pts):
         t = time.time()
-        Kq = bp.hessian(q); Gq = bp.dtn(q)
-        lam, _ = omega2(Kq, Gq)
-        out["omega2"].append(np.sort(lam)[:NKEEP].tolist())
-        out["asymK"].append(float(np.abs(Kq - Kq.conj().T).max()/np.abs(Kq).max()))
-        out["asymG"].append(float(np.abs(Gq - Gq.conj().T).max()/np.abs(Gq).max()))
-        if labels[i] in ('G', 'M', 'K'):
-            np.savez(CACHE / f"{tag}_{labels[i]}.npz", K=Kq, G=Gq, q=q, h=hf, xy=cf.xy, A=A, N=N)
-        print(f"{tag} q{i:02d} {labels[i]:1s} |q|={np.linalg.norm(q):.3f} w2[:6]={np.round(np.sort(lam)[:6], 5)} "
+        lam_all, raw_all, aK, aG = [], [], [], []
+        for S in sectors(cf, q):                       # symmetry sectors: same spectrum, smaller solves
+            K = bp.hessian(q, S); G = bp.dtn(q, S)
+            raw_all.extend(omega2(K, G, S.size)[0])
+            if gc is not None:
+                lam_all.extend(omega2(K + gc.matrix(q, S), G, S.size)[0])
+            d = np.sqrt(S.size)
+            Kw = d[:, None]*K/d[None, :]; Gw = d[:, None]*G/d[None, :]
+            aK.append(np.abs(Kw - Kw.conj().T).max()/np.abs(Kw).max()); aG.append(np.abs(Gw - Gw.conj().T).max()/np.abs(Gw).max())
+        raw = np.sort(raw_all); lam = np.sort(lam_all) if gc is not None else raw
+        out["omega2"].append(lam[:NKEEP].tolist()); out["omega2_raw"].append(raw[:NKEEP].tolist())
+        out["asymK"].append(float(max(aK))); out["asymG"].append(float(max(aG)))
+        print(f"{tag} q{i:02d} {labels[i]:1s} |q|={np.linalg.norm(q):.3f} w2[:6]={np.round(lam[:6], 5)} raw={np.round(raw[:3], 5)} "
               f"{time.time()-t:.0f}s", flush=True)
         (ROOT / "data" / f"hex_bands_{tag}.json").write_text(json.dumps(out))
     return out
@@ -82,5 +89,7 @@ def run(chi, N, Nz, amp):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    corr = 'goldstone' in a
+    a = [x for x in a if x != 'goldstone']
     for j in range(0, len(a), 4):
-        run(float(a[j]), int(a[j+1]), int(a[j+2]), float(a[j+3]))
+        run(float(a[j]), int(a[j+1]), int(a[j+2]), float(a[j+3]), corr)
