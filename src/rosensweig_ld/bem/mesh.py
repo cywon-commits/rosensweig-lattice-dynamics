@@ -127,7 +127,8 @@ def _patch_stencils(mesh, deg=4):
         for a_ in range(3):
             node_elems[E[e, a_]].append(e)
     pw = [(i, j) for i in range(deg + 1) for j in range(deg + 1 - i)]
-    rows, cols, vx, vy, vxx, vxy, vyy = [], [], [], [], [], [], []
+    rows, cols, vx, vy, vxx, vxy, vyy, v0 = [], [], [], [], [], [], [], []
+    hs = np.zeros(mesh.N)
     for d in range(mesh.N):
         els = set()
         for e in np.where((E == d).any(1))[0]:
@@ -160,8 +161,11 @@ def _patch_stencils(mesh, deg=4):
         vxx += list(2 * C[pw[:k].index((2, 0))] / h**2)
         vxy += list(C[pw[:k].index((1, 1))] / h**2)
         vyy += list(2 * C[pw[:k].index((0, 2))] / h**2)
+        v0 += list(C[pw[:k].index((0, 0))])
+        hs[d] = np.sqrt(np.mean(np.sum(P**2, 1)))
     shp = (mesh.N, mesh.N)
     mk = lambda v: csr_matrix((v, (rows, cols)), shp)
+    mesh._fit0 = (mk(v0), hs)
     return mk(vx), mk(vy), mk(vxx), mk(vxy), mk(vyy)
 
 
@@ -170,6 +174,17 @@ def gradient_operator(mesh):
     if not hasattr(mesh, "_grad"):
         mesh._grad = _patch_stencils(mesh)
     return mesh._grad[:2]
+
+
+def fit_defect_operator(mesh):
+    """(L, h): L = I - D0 with D0 the patch-fit value at each node (L f = O(h^5) for
+    smooth f, O(1) for grid-scale oscillations, which the fits do not see), h the rms
+    patch radius per node."""
+    from scipy.sparse import identity
+    if not hasattr(mesh, "_grad"):
+        mesh._grad = _patch_stencils(mesh)
+    D0, hs = mesh._fit0
+    return (identity(mesh.N, format="csr") - D0).tocsr(), hs
 
 
 def hessian_operator(mesh):
@@ -246,30 +261,34 @@ def geometry_coeffs(mesh, zeta):
     return np.einsum("ekp,ep->ek", g["maps"], zp)
 
 
+def _frac(f):
+    f = np.mod(f, 1.0)
+    f[f >= 1.0] = 0.0
+    return f
+
+
 def _dof_lookup(mesh):
     if not hasattr(mesh, "_lookup"):
+        from scipy.spatial import cKDTree
         ainv = np.linalg.inv(mesh.lat.a)
-        f = mesh.xy @ ainv
-        f = f - np.floor(f + 1e-9)
-        keys = np.round(f * 1e8).astype(np.int64) % 100000000
-        mesh._lookup = {tuple(k): i for i, k in enumerate(keys)}
+        mesh._lookup = cKDTree(_frac(mesh.xy @ ainv), boxsize=1.0)
         mesh._ainv = ainv
     return mesh._lookup
 
 
 def _find_dofs(mesh, xy):
-    lk = _dof_lookup(mesh)
-    f = xy @ mesh._ainv
-    f = f - np.floor(f + 1e-9)
-    keys = np.round(f * 1e8).astype(np.int64) % 100000000
-    return np.array([lk[tuple(k)] for k in keys])
+    tree = _dof_lookup(mesh)
+    d, i = tree.query(_frac(np.asarray(xy) @ mesh._ainv))
+    if d.max() > 1e-6:
+        raise KeyError(f"no dof at a mapped point (distance {d.max():.2e})")
+    return i
 
 
 def deformed(mesh, F):
     """Copy of a kp = 1 mesh under the affine map x -> F x (lattice deformed with it)."""
     import copy
     m = copy.copy(mesh)
-    for k in ("_grad", "_geofit", "_lookup", "_ainv", "_orbits", "_massw"):
+    for k in ("_grad", "_geofit", "_lookup", "_ainv", "_orbits", "_massw", "_fit0"):
         m.__dict__.pop(k, None)
     F = np.asarray(F, float)
     m.lat = Lattice(mesh.lat.kp, F @ mesh.lat.F)

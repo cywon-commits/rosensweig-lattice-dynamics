@@ -23,7 +23,8 @@ the discretisation error, so Newton converges linearly (fast) to the discrete so
 import numpy as np
 
 from .dn import BEMSurface
-from .mesh import HexMesh, c6v_orbits, gradient_operator, hessian_operator, mass_weights
+from .mesh import (HexMesh, c6v_orbits, gradient_operator, hessian_operator, mass_weights,
+                   fit_defect_operator)
 
 
 def _z(t):
@@ -148,7 +149,7 @@ def _nk_step(Ffun, x, F, J, rtol=1e-4, maxk=30, F0=None):
 class BEMHex:
     """Static C6v hexagons on the BEM mesh for a given mu, eps, kp."""
 
-    def __init__(self, mesh=None, mu=2.0, eps=0.0, n=12, p=1.4, **bem_kw):
+    def __init__(self, mesh=None, mu=2.0, eps=0.0, n=12, p=1.4, stab=0.0, **bem_kw):
         self.mesh = mesh if mesh is not None else HexMesh(n, p)
         assert abs(self.mesh.lat.kp - 1.0) < 1e-14, "build the mesh at kp = 1"
         self.mu = float(mu)
@@ -160,6 +161,11 @@ class BEMHex:
         Dx, Dy = gradient_operator(self.mesh)
         self.Dx, self.Dy = Dx.tocsr(), Dy.tocsr()
         self.Dxx, self.Dxy, self.Dyy = (D.tocsr() for D in hessian_operator(self.mesh))
+        # grid-mode stabilisation: energy (stab/2) sum_d (L zeta)_d^2 / h_d^2 (sigma = 1), i.e.
+        # the residual term stab L^T diag(1/h^2) L zeta; O(h^3) on smooth surfaces
+        L, hs = fit_defect_operator(self.mesh)
+        from scipy.sparse import diags
+        self.Kstab = (stab * (L.T @ diags(1.0 / hs**2) @ L)).tocsr()
         self.wm = mass_weights(self.mesh)           # int f dx dy at kp = 1
         self.wmE = self.wm @ self.E
 
@@ -253,7 +259,7 @@ class BEMHex:
         s2 = 1.0 + zx * zx + zy * zy
         # -div(grad z / s) = -[(1 + zy^2) zxx - 2 zx zy zxy + (1 + zx^2) zyy] / s^3
         num = (1.0 + zy * zy) * zxx - 2.0 * zx * zy * zxy + (1.0 + zx * zx) * zyy
-        tension = -(num / (s2 * s2.sqrt()))
+        tension = -(num / (s2 * s2.sqrt())) + zeta.lin(lambda f: kp**2 * (self.Kstab @ f))
         return zeta, xi, f, tension
 
     def traction(self, ops, zeta, xi):
