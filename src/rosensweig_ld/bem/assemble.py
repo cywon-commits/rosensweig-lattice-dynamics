@@ -82,7 +82,7 @@ def _point(Xe, ge, u, v, N, Nu, Nv, y, nv):
 
 
 @nb.njit(cache=True)
-def _acc(Xe, ge, u, v, w, t, g0, reg, tab, x0, h, Srow, Drow, dofs, N, Nu, Nv, y, nv, tmp):
+def _acc(Xe, ge, u, v, w, t, g0, reg, tab, x0, h, tm, Srow, Drow, dofs, N, Nu, Nv, y, nv, tmp):
     """Add the contribution of one quadrature point to the target's rows."""
     _point(Xe, ge, u, v, N, Nu, Nv, y, nv)
     d0 = t[0] - y[0]; d1 = t[1] - y[1]; d2 = t[2] - y[2]
@@ -94,7 +94,7 @@ def _acc(Xe, ge, u, v, w, t, g0, reg, tab, x0, h, Srow, Drow, dofs, N, Nu, Nv, y
         sk += 1.0 / (FOUR_PI * r)
         dk += (nv[0] * d0 + nv[1] * d1 + nv[2] * d2) / (FOUR_PI * r * r * r)
     if reg:
-        interp4(tab, x0, h, d0, d1, d2, tmp)
+        interp4(tab, x0, h, tm, d0, d1, d2, tmp)
         sk += tmp[0]
         dk -= nv[0] * tmp[1] + nv[1] * tmp[2] + nv[2] * tmp[3]
     for a in range(6):
@@ -116,7 +116,7 @@ def _sub(Xe, ge, p, N, Nu, Nv, y, nv, c, t):
 
 
 @nb.njit(cache=True, parallel=True)
-def assemble(tgt, tid, Ncol, X, GE, dof, cen, rad, A, Ainv, tab, x0, h, RU, RV, RW, DS, DW,
+def assemble(tgt, tid, Ncol, X, GE, dof, cen, rad, A, Ainv, tab, x0, h, tm, RU, RV, RW, DS, DW,
              eta, maxdepth, RRU, RRV, RRW):
     """S, D (Nt x Ncol). tgt: Nt x 3 targets, tid: their dof indices (self detection); X: Ne x 6 x 3 elements (local coordinates);
     dof: Ne x 6; cen/rad: element centroid (Ne x 3) and radius; A: lattice rows a1, a2;
@@ -169,11 +169,11 @@ def assemble(tgt, tid, Ncol, X, GE, dof, cen, rad, A, Ainv, tab, x0, h, RU, RV, 
             if loc < 0 and not near:
                 for q in range(nq):
                     _acc(Xe, ge, RU[q], RV[q], RW[q], t, True, False,
-                         tab, x0, h, Srow, Drow, de, N, Nu, Nv, y, nv, tmp)
+                         tab, x0, h, tm, Srow, Drow, de, N, Nu, Nv, y, nv, tmp)
             # smooth periodic part G_reg with the (cheaper) smooth rule, on every element
             for q in range(RRU.shape[0]):
                 _acc(Xe, ge, RRU[q], RRV[q], RRW[q], t, False, True,
-                     tab, x0, h, Srow, Drow, de, N, Nu, Nv, y, nv, tmp)
+                     tab, x0, h, tm, Srow, Drow, de, N, Nu, Nv, y, nv, tmp)
             if loc >= 0:
                 # Duffy on the sub-triangles with apex at the target node
                 nsub = 1 if loc < 3 else 2
@@ -197,7 +197,7 @@ def assemble(tgt, tid, Ncol, X, GE, dof, cen, rad, A, Ainv, tab, x0, h, RU, RV, 
                             u = ax + s * (bx - ax) + s * tt * (cx - bx)
                             v = ay + s * (by - ay) + s * tt * (cy - by)
                             _acc(Xe, ge, u, v, DW[qs] * DW[qt] * s * det, t, True, False,
-                                 tab, x0, h, Srow, Drow, de, N, Nu, Nv, y, nv, tmp)
+                                 tab, x0, h, tm, Srow, Drow, de, N, Nu, Nv, y, nv, tmp)
             elif near:
                 ns = 0
                 stack[0, 0, 0] = 0.0; stack[0, 0, 1] = 0.0
@@ -217,7 +217,7 @@ def assemble(tgt, tid, Ncol, X, GE, dof, cen, rad, A, Ainv, tab, x0, h, RU, RV, 
                             u = p[0, 0] + RU[q] * (p[1, 0] - p[0, 0]) + RV[q] * (p[2, 0] - p[0, 0])
                             v = p[0, 1] + RU[q] * (p[1, 1] - p[0, 1]) + RV[q] * (p[2, 1] - p[0, 1])
                             _acc(Xe, ge, u, v, RW[q] * det, t, True, False,
-                                 tab, x0, h, Srow, Drow, de, N, Nu, Nv, y, nv, tmp)
+                                 tab, x0, h, tm, Srow, Drow, de, N, Nu, Nv, y, nv, tmp)
                     else:
                         m01x = 0.5 * (p[0, 0] + p[1, 0]); m01y = 0.5 * (p[0, 1] + p[1, 1])
                         m12x = 0.5 * (p[1, 0] + p[2, 0]); m12y = 0.5 * (p[1, 1] + p[2, 1])

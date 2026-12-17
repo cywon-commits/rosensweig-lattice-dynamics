@@ -69,7 +69,7 @@ class BEMSurface:
         DS, DW = gauss01(n_duffy)
         S, D = assemble(self.tgt, np.ascontiguousarray(rows), mesh.N, self.X, self.GE,
                         mesh.elem_dof, cen, rad, lat.a, np.linalg.inv(lat.a), tab.data,
-                        tab.x0, tab.h, RU, RV, RW, DS, DW, eta, maxdepth,
+                        tab.x0, tab.h, tab.tm, RU, RV, RW, DS, DW, eta, maxdepth,
                         *tri_rule(n_reg))
         w = surface_weights(self.X, self.GE, mesh.elem_dof, mesh.N, RU, RV, RW)
         self.D1 = D.sum(1)

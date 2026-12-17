@@ -43,6 +43,7 @@ class Lattice:
         ang = np.deg2rad(60 * np.arange(6))
         V = self.R_ws * np.stack([np.cos(ang), np.sin(ang)], -1) @ self.F.T
         self.ext = np.abs(V).max(0)                            # half extents of the (deformed) cell
+        self.ext0 = np.abs(V @ np.linalg.inv(self.F).T).max(0)  # ... of the undeformed cell
         self.key = (round(self.kp, 12),) + tuple(np.round(self.F.ravel(), 12))
 
     def points(self, rmax, basis=None):
@@ -168,14 +169,20 @@ def spectral(lat, d, q=None, kmax=60.0):
 class Table:
     """G_reg = G_p - 1/(4 pi |d|) and its gradient on a box, cubic Lagrange interpolation.
 
-    The box covers the WS hexagon of `lat` plus `margin` horizontally and z in zr.
-    data: (4, nx, ny, nz) = (G_reg, d/dx, d/dy, d/dz) (complex for Bloch q)."""
+    The grid is uniform in reference coordinates X = F^-1 x (horizontal), so that it deforms
+    with the lattice: the interpolation error then varies smoothly with the deformation F
+    (a grid fixed in x would shift relative to the sources as F changes, which spoils
+    finite differences in F). The box covers the undeformed WS hexagon plus `margin` and z in zr.
+    data: (4, nx, ny, nz) = (G_reg, d/dx, d/dy, d/dz) in physical coordinates (complex for Bloch q);
+    tm: the 2 x 2 map x -> X applied to a query before interpolation."""
 
     def __init__(self, lat, zr, q=None, h=0.1, margin=0.6, xi=None):
         self.lat = lat
         self.q = None if q is None else np.asarray(q, float)
-        X = lat.ext[0] + margin
-        Y = lat.ext[1] + margin
+        self.tm = np.ascontiguousarray(np.linalg.inv(lat.F))
+        margin = margin * max(1.0, np.linalg.norm(self.tm, 2))
+        X = lat.ext0[0] + margin
+        Y = lat.ext0[1] + margin
         z0, z1 = zr[0] - 3 * h, zr[1] + 3 * h
         self.h = h
         self.x0 = np.array([-X - h, -Y - h, z0])
@@ -185,6 +192,7 @@ class Table:
         gy = self.x0[1] + h * np.arange(n[1])
         gz = self.x0[2] + h * np.arange(n[2])
         P = np.stack(np.meshgrid(gx, gy, gz, indexing="ij"), -1).reshape(-1, 3)
+        P[:, :2] = P[:, :2] @ lat.F.T
         G, g = ewald(lat, P, q=q, xi=xi)
         r = np.linalg.norm(P, axis=1)
         small = r < 1e-12
@@ -199,7 +207,7 @@ class Table:
     def __call__(self, d):
         d = np.atleast_2d(d)
         out = np.zeros((len(d), 4), self.data.dtype)
-        _interp_many(self.data, self.x0, self.h, d, out)
+        _interp_many(self.data, self.x0, self.h, self.tm, d, out)
         return out
 
 
@@ -211,10 +219,10 @@ def _lag4(t):
 
 
 @nb.njit(cache=True)
-def interp4(data, x0, h, dx, dy, dz, out):
+def interp4(data, x0, h, tm, dx, dy, dz, out):
     """Interpolate the 4 tables at one point into out[0:4]."""
-    fx = (dx - x0[0]) / h
-    fy = (dy - x0[1]) / h
+    fx = (tm[0, 0] * dx + tm[0, 1] * dy - x0[0]) / h
+    fy = (tm[1, 0] * dx + tm[1, 1] * dy - x0[1]) / h
     fz = (dz - x0[2]) / h
     ix = int(np.floor(fx))
     iy = int(np.floor(fy))
@@ -235,9 +243,9 @@ def interp4(data, x0, h, dx, dy, dz, out):
 
 
 @nb.njit(cache=True)
-def _interp_many(data, x0, h, d, out):
+def _interp_many(data, x0, h, tm, d, out):
     tmp = np.zeros(4, data.dtype)
     for m in range(d.shape[0]):
-        interp4(data, x0, h, d[m, 0], d[m, 1], d[m, 2], tmp)
+        interp4(data, x0, h, tm, d[m, 0], d[m, 1], d[m, 2], tmp)
         for c in range(4):
             out[m, c] = tmp[c]

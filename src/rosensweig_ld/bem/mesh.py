@@ -288,7 +288,7 @@ def deformed(mesh, F):
     """Copy of a kp = 1 mesh under the affine map x -> F x (lattice deformed with it)."""
     import copy
     m = copy.copy(mesh)
-    for k in ("_grad", "_geofit", "_lookup", "_ainv", "_orbits", "_massw", "_fit0"):
+    for k in ("_grad", "_geofit", "_lookup", "_ainv", "_orbits", "_massw", "_fit0", "_fe"):
         m.__dict__.pop(k, None)
     F = np.asarray(F, float)
     m.lat = Lattice(mesh.lat.kp, F @ mesh.lat.F)
@@ -351,3 +351,36 @@ def mass_weights(mesh, nq=6):
         np.add.at(w, P[ok], mom @ g["maps"][e][:, ok])
     mesh._massw = w
     return w
+
+
+def fe_operators(mesh, nq=3):
+    """P2 finite-element operators on the (straight-sided) mesh, for weak forms:
+    Gx, Gy (sparse, Ne*nq^2 x N): nodal values -> d/dx, d/dy at the quadrature points;
+    w (Ne*nq^2): quadrature weights (dx dy); Mc: consistent mass matrix and its LU (Mlu).
+    A weak residual r_i = int phi_i g is turned into nodal values by Mc^-1 r (the L2
+    projection), which keeps the full grid-scale stiffness of the weak operator."""
+    if hasattr(mesh, "_fe"):
+        return mesh._fe
+    from scipy.sparse import csr_matrix, csc_matrix
+    from scipy.sparse.linalg import splu
+    from .assemble import tri_rule
+    RU, RV, RW = tri_rule(nq)
+    Nq = len(RU)
+    N, Nu, Nv = p2_shape(RU, RV)
+    X = mesh.elem_xy
+    a = X[:, 1] - X[:, 0]
+    b = X[:, 2] - X[:, 0]
+    det = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]
+    # d/dx = (b_y d/du - a_y d/dv) / det, d/dy = (-b_x d/du + a_x d/dv) / det
+    dx = (b[:, 1, None, None] * Nu[None] - a[:, 1, None, None] * Nv[None]) / det[:, None, None]
+    dy = (-b[:, 0, None, None] * Nu[None] + a[:, 0, None, None] * Nv[None]) / det[:, None, None]
+    rows = np.repeat(np.arange(mesh.Ne * Nq), 6)
+    cols = np.repeat(mesh.elem_dof[:, None, :], Nq, 1).ravel()
+    shp = (mesh.Ne * Nq, mesh.N)
+    Gx = csr_matrix((dx.ravel(), (rows, cols)), shp)
+    Gy = csr_matrix((dy.ravel(), (rows, cols)), shp)
+    Nm = csr_matrix((np.broadcast_to(N[None], dx.shape).ravel(), (rows, cols)), shp)
+    w = (np.abs(det)[:, None] * RW[None]).ravel()
+    Mc = csc_matrix(Nm.T @ (Nm.multiply(w[:, None])))
+    mesh._fe = dict(Gx=Gx, Gy=Gy, GxT=Gx.T.tocsr(), GyT=Gy.T.tocsr(), w=w, Mc=Mc, Mlu=splu(Mc))
+    return mesh._fe

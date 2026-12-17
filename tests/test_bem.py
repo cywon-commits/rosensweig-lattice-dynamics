@@ -172,3 +172,20 @@ def test_shape_derivative_jacobian_close_to_fd():
     v = np.random.default_rng(1).standard_normal(len(y))
     fd = mod.jvp(y, 1.0, v, F0=F)
     assert np.linalg.norm(J @ v - fd) < 0.1 * np.linalg.norm(fd)
+
+
+def test_fe_tension_stiff_at_grid_scale():
+    """P2 weak-form Laplacian (L2-projected): exact star eigenvalues |G|^2 = 1, 3, 4, 7 on
+    invariant functions and grid-scale stiffness ~ 1/h^2 (the patch-fit stencil saturates)."""
+    from rosensweig_ld.bem.mesh import fe_operators, hessian_operator
+    m = HexMesh(10, 1.4)
+    fe = fe_operators(m)
+    o = c6v_orbits(m)
+    E, rep = o["E"], o["rep"]
+    K = fe["GxT"] @ (fe["w"][:, None] * (fe["Gx"] @ E)) + fe["GyT"] @ (fe["w"][:, None] * (fe["Gy"] @ E))
+    L = fe["Mlu"].solve(np.asarray(K))[rep]
+    w = np.sort(np.linalg.eigvals(L).real)
+    assert np.allclose(w[:5], [0, 1, 3, 4, 7], atol=0.02)
+    Dxx, _, Dyy = hessian_operator(m)
+    Ls = -np.asarray(((Dxx + Dyy) @ E))[rep]
+    assert w[-1] > 3 * np.linalg.eigvals(Ls).real.max()
