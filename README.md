@@ -131,8 +131,30 @@ mu_r = 2), and the Fourier resolution converges slowly or not at all:
 These need a discretisation that resolves the tip locally (boundary integral with
 adaptive panels), as planned for this case.
 
+## Boundary-element DN (`rosensweig_ld.bem`, in progress)
+
+For tip-dominated surfaces the DN operators are computed by collocation BEM on the surface
+itself (`pip install -e .[bem]`: scipy, numba):
+
+- `bem.green`: doubly periodic Laplace Green's function (Ewald; Bloch phase q), checked against
+  the spectral sum to 1e-16; its smooth part G - 1/(4 pi r) is tabulated (h = 0.1, tricubic,
+  error 5e-9) for fast assembly.
+- `bem.mesh`: C6v-symmetric, periodic mesh of the WS hexagon from concentric hexagonal rings,
+  radially graded towards the tip (rho_i = R_ws (i/n)^p), P2 densities, 12 n^2 nodes;
+  O(h^4) nodal gradients and a degree-4 polynomial surface reconstruction per element
+  (constrained to interpolate the element's nodes).
+- `bem.assemble` / `bem.dn`: single/double-layer matrices (Duffy for self, adaptive
+  subdivision for near elements), free terms from the constant solution (exact for
+  constants), G(zeta) and G(-zeta) via the first-kind system with zero total flux.
+
+Accuracy (exact harmonic traces exp(i G.x +- |G| z), |G| = kc): flat surface 3e-5 at n = 12;
+the mu_r = 2 hexagon at eps = -0.02 (kc zeta_max = 1.1) 8.7e-4 / 3.1e-4 at n = 12 / 16, at
+eps = 0.2 (kc zeta_max = 2.8) 3.9e-3 / 1.4e-3, i.e. about O(h^3.5). Assembly takes 10-20 s
+for N <= 3072. Next: magnetostatic transmission and traction on the mesh, static hexagons
+validated against the mapped DN at mu_r = 2, then mu_r = 3, 10.
+
 ## Next
 
-Boundary-integral DN with tip-adapted panels for mu_r = 3, 10 (the spectral solver stalls there, see above), Newton-Krylov
+Finish the BEM path (magnetostatics, statics, phonons) for mu_r = 3, 10 (the spectral solver stalls there, see above), Newton-Krylov
 in place of the dense Newton, finite depth (I-4), viscosity (I-5), and the C3v sector for
 Theta != 0 (paper II).
