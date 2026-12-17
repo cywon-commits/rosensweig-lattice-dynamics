@@ -27,19 +27,28 @@ SQ3 = np.sqrt(3.0)
 
 
 class Lattice:
-    """Hexagonal lattice with reciprocal basis b1 = kp (1, 0), b2 = kp (-1/2, sqrt3/2)."""
+    """Hexagonal lattice with reciprocal basis b1 = kp (1, 0), b2 = kp (-1/2, sqrt3/2),
+    optionally deformed by the affine map x -> F x (direct vectors a_i -> F a_i)."""
 
-    def __init__(self, kp=1.0):
+    def __init__(self, kp=1.0, F=None):
         self.kp = float(kp)
-        self.b = self.kp * np.array([[1.0, 0.0], [-0.5, SQ3 / 2]])
-        self.a = 2 * np.pi * np.linalg.inv(self.b).T          # rows a1, a2
+        b0 = self.kp * np.array([[1.0, 0.0], [-0.5, SQ3 / 2]])
+        a0 = 2 * np.pi * np.linalg.inv(b0).T                   # rows a1, a2
+        self.F = np.eye(2) if F is None else np.asarray(F, float)
+        self.a = a0 @ self.F.T
+        self.b = 2 * np.pi * np.linalg.inv(self.a).T
         self.area = abs(np.linalg.det(self.a))
-        self.alen = np.linalg.norm(self.a[0])
-        self.R_ws = self.alen / SQ3                            # WS hexagon vertex radius
+        self.alen = np.linalg.norm(a0[0])
+        self.R_ws = self.alen / SQ3                            # WS hexagon vertex radius (undeformed)
+        ang = np.deg2rad(60 * np.arange(6))
+        V = self.R_ws * np.stack([np.cos(ang), np.sin(ang)], -1) @ self.F.T
+        self.ext = np.abs(V).max(0)                            # half extents of the (deformed) cell
+        self.key = (round(self.kp, 12),) + tuple(np.round(self.F.ravel(), 12))
 
     def points(self, rmax, basis=None):
         B = self.a if basis is None else basis
-        n = int(np.ceil(rmax / (np.linalg.norm(B[0]) * SQ3 / 2))) + 2
+        hmin = abs(np.linalg.det(B)) / max(np.linalg.norm(B[0]), np.linalg.norm(B[1]))
+        n = int(np.ceil(rmax / hmin)) + 2
         m = np.arange(-n, n + 1)
         M, N = np.meshgrid(m, m, indexing="ij")
         P = M.ravel()[:, None] * B[0] + N.ravel()[:, None] * B[1]
@@ -165,8 +174,8 @@ class Table:
     def __init__(self, lat, zr, q=None, h=0.1, margin=0.6, xi=None):
         self.lat = lat
         self.q = None if q is None else np.asarray(q, float)
-        X = lat.R_ws + margin
-        Y = lat.R_ws * SQ3 / 2 + margin
+        X = lat.ext[0] + margin
+        Y = lat.ext[1] + margin
         z0, z1 = zr[0] - 3 * h, zr[1] + 3 * h
         self.h = h
         self.x0 = np.array([-X - h, -Y - h, z0])

@@ -231,3 +231,91 @@ def geometry_coeffs(mesh, zeta):
     g = geometry_fit(mesh)
     zp = np.where(g["patch"] >= 0, np.asarray(zeta)[np.maximum(g["patch"], 0)], 0.0)
     return np.einsum("ekp,ep->ek", g["maps"], zp)
+
+
+def _dof_lookup(mesh):
+    if not hasattr(mesh, "_lookup"):
+        ainv = np.linalg.inv(mesh.lat.a)
+        f = mesh.xy @ ainv
+        f = f - np.floor(f + 1e-9)
+        keys = np.round(f * 1e8).astype(np.int64) % 100000000
+        mesh._lookup = {tuple(k): i for i, k in enumerate(keys)}
+        mesh._ainv = ainv
+    return mesh._lookup
+
+
+def _find_dofs(mesh, xy):
+    lk = _dof_lookup(mesh)
+    f = xy @ mesh._ainv
+    f = f - np.floor(f + 1e-9)
+    keys = np.round(f * 1e8).astype(np.int64) % 100000000
+    return np.array([lk[tuple(k)] for k in keys])
+
+
+def deformed(mesh, F):
+    """Copy of a kp = 1 mesh under the affine map x -> F x (lattice deformed with it)."""
+    import copy
+    m = copy.copy(mesh)
+    for k in ("_grad", "_geofit", "_lookup", "_ainv", "_orbits", "_massw"):
+        m.__dict__.pop(k, None)
+    F = np.asarray(F, float)
+    m.lat = Lattice(mesh.lat.kp, F @ mesh.lat.F)
+    m.elem_xy = mesh.elem_xy @ F.T
+    m.xy = mesh.xy @ F.T
+    m.area = m.lat.area
+    m.group = "c2v" if not np.allclose(F, F[0, 0] * np.eye(2)) else getattr(mesh, "group", "c6v")
+    return m
+
+
+def c6v_orbits(mesh):
+    """Node permutations of the symmetry operations about the cell centre and the orbits:
+    C6v (12 operations) for the hexagonal mesh, C2v (the two mirrors through the axes)
+    for a mesh deformed by a diagonal F.
+
+    Returns dict: perm (12 x N, node j -> perm[g, j] = node at g x_j), rep (M orbit
+    representatives), orbit (N: orbit index of each node), E (N x M 0/1 expansion matrix of
+    C6v-invariant functions), size (M)."""
+    if hasattr(mesh, "_orbits"):
+        return mesh._orbits
+    ops = []
+    if getattr(mesh, "group", "c6v") == "c2v":
+        ops = [np.diag(d) for d in ([1.0, 1.0], [1.0, -1.0], [-1.0, 1.0], [-1.0, -1.0])]
+    for k in range(6 if not ops else 0):
+        a = np.pi / 3 * k
+        R = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+        ops += [R, R @ np.diag([1.0, -1.0])]
+    perm = np.array([_find_dofs(mesh, mesh.xy @ g.T) for g in ops])
+    orbit = -np.ones(mesh.N, int)
+    rep = []
+    for j in range(mesh.N):
+        if orbit[j] < 0:
+            orbit[perm[:, j]] = len(rep)
+            rep.append(j)
+    rep = np.array(rep)
+    E = np.zeros((mesh.N, len(rep)))
+    E[np.arange(mesh.N), orbit] = 1.0
+    mesh._orbits = dict(perm=perm, rep=rep, orbit=orbit, E=E, size=E.sum(0))
+    return mesh._orbits
+
+
+def mass_weights(mesh, nq=6):
+    """w with w . zeta = int zeta dx dy over the cell, for the degree-4 reconstruction."""
+    if hasattr(mesh, "_massw"):
+        return mesh._massw
+    from .assemble import tri_rule
+    g = geometry_fit(mesh)
+    RU, RV, RW = tri_rule(nq)
+    X = mesh.elem_xy
+    w = np.zeros(mesh.N)
+    pw = g["powers"]
+    for e in range(mesh.Ne):
+        a, b = X[e, 1] - X[e, 0], X[e, 2] - X[e, 0]
+        J2 = abs(a[0] * b[1] - a[1] * b[0])
+        xy = X[e, 0] + RU[:, None] * a + RV[:, None] * b
+        xi = (xy - g["centres"][e]) / g["scales"][e]
+        mom = np.array([np.sum(RW * xi[:, 0] ** i * xi[:, 1] ** j) for i, j in pw]) * J2
+        P = g["patch"][e]
+        ok = P >= 0
+        np.add.at(w, P[ok], mom @ g["maps"][e][:, ok])
+    mesh._massw = w
+    return w

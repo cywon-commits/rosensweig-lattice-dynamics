@@ -116,15 +116,16 @@ def _sub(Xe, ge, p, N, Nu, Nv, y, nv, c, t):
 
 
 @nb.njit(cache=True, parallel=True)
-def assemble(tgt, X, GE, dof, cen, rad, A, Ainv, tab, x0, h, RU, RV, RW, DS, DW, eta, maxdepth):
-    """S, D (N x N). tgt: N x 3 targets; X: Ne x 6 x 3 elements (local coordinates);
+def assemble(tgt, tid, Ncol, X, GE, dof, cen, rad, A, Ainv, tab, x0, h, RU, RV, RW, DS, DW,
+             eta, maxdepth):
+    """S, D (Nt x Ncol). tgt: Nt x 3 targets, tid: their dof indices (self detection); X: Ne x 6 x 3 elements (local coordinates);
     dof: Ne x 6; cen/rad: element centroid (Ne x 3) and radius; A: lattice rows a1, a2;
     GE: Ne x (3 + K) polynomial geometry records (see _point);
     (RU, RV, RW): standard triangle rule; (DS, DW): Gauss rule on [0, 1] for Duffy."""
     Nt = tgt.shape[0]
     Ne = X.shape[0]
-    S = np.zeros((Nt, Nt))
-    D = np.zeros((Nt, Nt))
+    S = np.zeros((Nt, Ncol))
+    D = np.zeros((Nt, Ncol))
     nq = RU.shape[0]
     nd = DS.shape[0]
     corners = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [0.5, 0.0], [0.5, 0.5], [0.0, 0.5]])
@@ -158,7 +159,7 @@ def assemble(tgt, X, GE, dof, cen, rad, A, Ainv, tab, x0, h, RU, RV, RW, DS, DW,
             t[0] = tgt[i, 0] - sx; t[1] = tgt[i, 1] - sy; t[2] = tgt[i, 2]
             loc = -1
             for a in range(6):
-                if de[a] == i:
+                if de[a] == tid[i]:
                     loc = a
                     t[0] = Xe[a, 0]; t[1] = Xe[a, 1]; t[2] = Xe[a, 2]
             dist = np.sqrt((t[0] - cen[e, 0]) ** 2 + (t[1] - cen[e, 1]) ** 2 + (t[2] - cen[e, 2]) ** 2)

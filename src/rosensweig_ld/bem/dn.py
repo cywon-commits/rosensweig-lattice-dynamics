@@ -18,7 +18,7 @@ of the spectral code (G psi = phi_z - grad zeta . grad phi = sqrt(1 + |grad zeta
 import numpy as np
 
 from .green import Table
-from .mesh import gradient_operator, geometry_fit, geometry_coeffs
+from .mesh import gradient_operator, geometry_fit, geometry_coeffs, c6v_orbits
 from .assemble import assemble, surface_weights, tri_rule, gauss01
 
 _TABLES = {}
@@ -27,19 +27,33 @@ _TABLES = {}
 def get_table(lat, zspan, h=0.1):
     """Cached G_reg table for vertical separations |dz| <= zspan (rounded up)."""
     Z = 0.5 * np.ceil(2 * (zspan + 0.25))
-    key = (round(lat.kp, 12), Z, h)
+    key = lat.key + (Z, h)
     if key not in _TABLES:
         _TABLES[key] = Table(lat, (-Z, Z), h=h)
     return _TABLES[key]
 
 
 class BEMSurface:
-    def __init__(self, mesh, zeta, n_far=4, n_duffy=12, eta=5.0, maxdepth=8, table_h=0.1):
+    """Layer potentials of the periodic graph z = zeta (nodal values) on `mesh`.
+
+    sym=False: full N x N operators on nodal values.
+    sym=True:  zeta must be C6v-invariant; only the orbit representatives are collocated
+               and the operators act on invariant functions (M x M, values at the
+               representatives), 12x cheaper to assemble."""
+
+    def __init__(self, mesh, zeta, n_far=4, n_duffy=12, eta=5.0, maxdepth=8, table_h=0.1,
+                 sym=False):
         self.mesh = mesh
         self.zeta = np.asarray(zeta, float)
         lat = mesh.lat
         z = self.zeta
-        self.tgt = np.c_[mesh.xy, z]
+        if sym:
+            o = c6v_orbits(mesh)
+            rows, E = o["rep"], o["E"]
+        else:
+            rows, E = np.arange(mesh.N), None
+        self.rows, self.E = rows, E
+        self.tgt = np.ascontiguousarray(np.c_[mesh.xy, z][rows])
         X = np.concatenate([mesh.elem_xy, z[mesh.elem_dof][..., None]], -1)   # Ne x 6 x 3
         self.X = np.ascontiguousarray(X)
         g = geometry_fit(mesh)
@@ -47,45 +61,48 @@ class BEMSurface:
         self.GE = np.ascontiguousarray(np.c_[g["centres"], g["scales"], C])
         cen = X.mean(1)
         rad = np.sqrt(np.max(np.sum((X - cen[:, None]) ** 2, -1), 1))
-        tab = get_table(lat, z.max() - z.min())
+        tab = get_table(lat, z.max() - z.min(), table_h)
         if rad.max() > 0.6:
             raise ValueError("elements too large for the G_reg table margin; refine the mesh")
         RU, RV, RW = tri_rule(n_far)
         DS, DW = gauss01(n_duffy)
-        self.S, self.D = assemble(self.tgt, self.X, self.GE, mesh.elem_dof, cen, rad, lat.a,
-                                  np.linalg.inv(lat.a), tab.data, tab.x0, tab.h,
-                                  RU, RV, RW, DS, DW, eta, maxdepth)
-        self.w = surface_weights(self.X, self.GE, mesh.elem_dof, mesh.N, RU, RV, RW)
+        S, D = assemble(self.tgt, np.ascontiguousarray(rows), mesh.N, self.X, self.GE,
+                        mesh.elem_dof, cen, rad, lat.a, np.linalg.inv(lat.a), tab.data,
+                        tab.x0, tab.h, RU, RV, RW, DS, DW, eta, maxdepth)
+        w = surface_weights(self.X, self.GE, mesh.elem_dof, mesh.N, RU, RV, RW)
+        self.D1 = D.sum(1)
+        if sym:
+            S, D, w = S @ E, D @ E, w @ E
+        self.S, self.D, self.w = S, D, w
         Dx, Dy = gradient_operator(mesh)
         self.zx, self.zy = Dx @ z, Dy @ z
-        self.fac = np.sqrt(1 + self.zx**2 + self.zy**2)
+        self.fac = np.sqrt(1 + self.zx**2 + self.zy**2)[rows]
+        self.n = len(rows)
         self._lu = None
 
     def _system(self):
         if self._lu is None:
             from scipy.linalg import lu_factor
-            N = self.mesh.N
-            A = np.zeros((N + 1, N + 1))
-            A[:N, :N] = self.S
-            A[:N, N] = 0.5
-            A[N, :N] = self.w
+            n = self.n
+            A = np.zeros((n + 1, n + 1))
+            A[:n, :n] = self.S
+            A[:n, n] = 0.5
+            A[n, :n] = self.w
             self._lu = lu_factor(A)
         return self._lu
 
     def _solve(self, rhs):
         from scipy.linalg import lu_solve
-        N = self.mesh.N
-        r = np.zeros((N + 1,) + rhs.shape[1:], rhs.dtype)
-        r[:N] = rhs
-        return lu_solve(self._system(), r)[:N]
+        n = self.n
+        r = np.zeros((n + 1,) + rhs.shape[1:], rhs.dtype)
+        r[:n] = rhs
+        return lu_solve(self._system(), r)[:n]
 
     def dn_matrices(self):
-        """(G(zeta), G(-zeta)) as N x N matrices acting on nodal values."""
-        N = self.mesh.N
-        D1 = self.D.sum(1)
-        I = np.eye(N)
-        low = self._solve((0.5 - D1)[:, None] * I + self.D)
-        up = self._solve((0.5 + D1)[:, None] * I - self.D)
+        """(G(zeta), G(-zeta)) as matrices on nodal values (on invariant functions if sym)."""
+        I = np.eye(self.n)
+        low = self._solve((0.5 - self.D1)[:, None] * I + self.D)
+        up = self._solve((0.5 + self.D1)[:, None] * I - self.D)
         return self.fac[:, None] * low, self.fac[:, None] * up
 
     def flux_integral(self, f):

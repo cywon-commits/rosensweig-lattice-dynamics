@@ -1,0 +1,393 @@
+"""Static hexagons of the deep ferrofluid layer on the boundary-element mesh.
+
+Same physics and units as `rosensweig_ld.dn` (rho = g = sigma = 1, A_m = 2 (1 + eps)):
+
+    U'[zeta] = zeta - div( grad zeta / sqrt(1 + |grad zeta|^2) ) - f[zeta] + lambda = 0,
+    int zeta dx dy = 0,
+
+with the normal magnetic traction f = (mu - 1)/2 (mu H_n^2 + H_t^2) on the fluid side,
+from the transmission problem [mu G(zeta) + G(-zeta)] xi = (H_i - H_o) G(-zeta) zeta.
+
+Discretisation: nodal values on a C6v-symmetric `HexMesh` built at kp = 1; a lattice of
+wavenumber kp is its image under x -> x / kp. With Z = kp zeta the BEM operators of the
+unit mesh give G_kp(zeta) = kp G_1(Z) and horizontal derivatives kp D_1. Only
+C6v-invariant states are treated: unknowns are the values at the orbit representatives.
+
+Jacobian: carried with `Dual` = (value: N-vector, tangent: N x M matrix of directions
+along the M invariant basis functions); the zeta-derivative of the DN operators is the
+continuum shape derivative dG(zeta)[h] psi = -G(h w) - div(h V) (Lannes), evaluated with
+the discrete operators. It differs from the exact derivative of the discrete residual by
+the discretisation error, so Newton converges linearly (fast) to the discrete solution.
+"""
+
+import numpy as np
+
+from .dn import BEMSurface
+from .mesh import HexMesh, c6v_orbits, gradient_operator, mass_weights
+
+
+def _z(t):
+    return np.ndim(t) == 0
+
+
+def _sc(t, v):
+    """Tangent t (0 or N x M) scaled by the value v (N-vector or scalar)."""
+    if _z(t):
+        return 0.0
+    return t * (v[:, None] if np.ndim(v) else v)
+
+
+class Dual:
+    """(value N-vector, tangent N x M or scalar 0)."""
+    __array_priority__ = 100
+
+    def __init__(self, v, t=0.0):
+        self.v = v
+        self.t = t
+
+    @staticmethod
+    def _p(o):
+        return (o.v, o.t) if isinstance(o, Dual) else (o, 0.0)
+
+    def __add__(self, o):
+        v, t = self._p(o)
+        return Dual(self.v + v, self.t + t)
+
+    __radd__ = __add__
+
+    def __sub__(self, o):
+        v, t = self._p(o)
+        return Dual(self.v - v, self.t - t)
+
+    def __rsub__(self, o):
+        v, t = self._p(o)
+        return Dual(v - self.v, t - self.t)
+
+    def __neg__(self):
+        return Dual(-self.v, -self.t)
+
+    def __mul__(self, o):
+        v, t = self._p(o)
+        return Dual(self.v * v, _sc(self.t, v) + _sc(t, self.v))
+
+    __rmul__ = __mul__
+
+    def __truediv__(self, o):
+        v, t = self._p(o)
+        q = self.v / v
+        return Dual(q, _sc(self.t, 1.0 / v) - _sc(t, q / v))
+
+    def sqrt(self):
+        s = np.sqrt(self.v)
+        return Dual(s, _sc(self.t, 0.5 / s))
+
+    def lin(self, L):
+        """Apply a linear operator L (callable on N-vectors and N x M matrices)."""
+        return Dual(L(self.v), 0.0 if _z(self.t) else L(self.t))
+
+
+class BEMHex:
+    """Static C6v hexagons on the BEM mesh for a given mu, eps, kp."""
+
+    def __init__(self, mesh=None, mu=2.0, eps=0.0, n=12, p=1.4, **bem_kw):
+        self.mesh = mesh if mesh is not None else HexMesh(n, p)
+        assert abs(self.mesh.lat.kp - 1.0) < 1e-14, "build the mesh at kp = 1"
+        self.mu = float(mu)
+        self.bem_kw = bem_kw
+        self.set_eps(eps)
+        o = c6v_orbits(self.mesh)
+        self.E, self.rep = o["E"], o["rep"]
+        self.N, self.M = self.E.shape
+        Dx, Dy = gradient_operator(self.mesh)
+        self.Dx, self.Dy = Dx.tocsr(), Dy.tocsr()
+        self.wm = mass_weights(self.mesh)           # int f dx dy at kp = 1
+        self.wmE = self.wm @ self.E
+
+    def set_eps(self, eps):
+        self.eps = float(eps)
+        self.A_m = 2.0 * (1.0 + self.eps)
+        mu = self.mu
+        self.H_i = np.sqrt(self.A_m * (mu + 1) / (mu * (mu - 1) ** 2))
+        self.Dh = self.H_i * (1.0 - mu)             # H_i - H_o
+
+    # ----------------------------------------------------------- helpers
+    def zeta_full(self, u):
+        return self.E @ u
+
+    def R(self, u, kp):
+        """First-star amplitude: (1/A) int zeta cos(G_1 . x) dx dy."""
+        z = self.E @ u
+        b1 = np.array([1.0, 0.0])
+        return float(self.wm @ (z * np.cos(self.mesh.xy @ b1)) / self.mesh.lat.area)
+
+    def from_fourier(self, cell, c):
+        """Orbit values of sum_G c_G exp(iG.x) for a HexCell of wavenumber cell.kp."""
+        xy = self.mesh.xy[self.rep] / cell.kp
+        return (np.exp(1j * xy @ cell.G.T) @ c).real
+
+    # ------------------------------------------------------- operators
+    def _ops(self, u, kp):
+        z = self.E @ u
+        surf = BEMSurface(self.mesh, kp * z, sym=True, **self.bem_kw)
+        Gl, Gu = surf.dn_matrices()
+        E, rep = self.E, self.rep
+        Dx, Dy = self.Dx, self.Dy
+
+        def red(f):
+            return f[rep] if f.ndim == 1 else f[rep, :]
+
+        def G(Mx):
+            return lambda f: kp * (E @ (Mx @ red(f)))
+
+        def d(D):
+            return lambda f: kp * (D @ f)
+
+        return dict(z=z, surf=surf, Gl=Gl, Gu=Gu, Glf=G(Gl), Guf=G(Gu), dx=d(Dx), dy=d(Dy))
+
+    @staticmethod
+    def _dn(ops, sign, zeta, psi):
+        """G(sign zeta) psi as a Dual (shape derivative for the zeta tangent)."""
+        Gf = ops["Glf"] if sign > 0 else ops["Guf"]
+        zv = sign * zeta.v
+        gv = Gf(psi.v)
+        t = 0.0 if _z(psi.t) else Gf(psi.t)
+        if not _z(zeta.t):
+            zx, zy = ops["dx"](zv), ops["dy"](zv)
+            px, py = ops["dx"](psi.v), ops["dy"](psi.v)
+            w = (gv + zx * px + zy * py) / (1 + zx**2 + zy**2)
+            Vx, Vy = px - w * zx, py - w * zy
+            h = sign * zeta.t
+            t = t - Gf(w[:, None] * h) - ops["dx"](Vx[:, None] * h) - ops["dy"](Vy[:, None] * h)
+        return Dual(gv, t)
+
+    def _xi_solve(self, ops, rhs):
+        """[mu Gl + Gu] xi = rhs on invariant functions, xi with zero mean (bordered)."""
+        A = self.mu * ops["Gl"] + ops["Gu"]
+        M = self.M
+        B = np.zeros((M + 1, M + 1))
+        B[:M, :M] = A
+        B[:M, M] = 1.0
+        B[M, :M] = self.wmE
+        r = np.zeros((M + 1,) + rhs.shape[1:])
+        r[:M] = rhs
+        return np.linalg.solve(B, r)[:M]
+
+    def fields(self, u, kp, ops=None, tangent=True):
+        """Residual parts as Duals over invariant directions: (zeta, xi, f, tension)."""
+        ops = ops or self._ops(u, kp)
+        E, rep = self.E, self.rep
+        zeta = Dual(ops["z"], E if tangent else 0.0)
+        # magnetostatics; value: (mu Gl + Gu) xi = Dh Gu zeta (Gl, Gu here: unit-mesh, /kp)
+        rhs = self.Dh * (ops["Gu"] @ ops["z"][rep])
+        xi_v = E @ self._xi_solve(ops, rhs)
+        xi = Dual(xi_v, 0.0)
+        if tangent:
+            res = (self.mu * self._dn(ops, 1, zeta, xi)
+                   + self._dn(ops, -1, zeta, xi - self.Dh * zeta))
+            dxi = -self._xi_solve(ops, res.t[rep, :] / kp)
+            xi = Dual(xi_v, E @ dxi)
+        f = self.traction(ops, zeta, xi)
+        zx, zy = zeta.lin(ops["dx"]), zeta.lin(ops["dy"])
+        s = (1.0 + zx * zx + zy * zy).sqrt()
+        fx, fy = zx / s, zy / s
+        tension = -(fx.lin(ops["dx"]) + fy.lin(ops["dy"]))
+        return zeta, xi, f, tension
+
+    def traction(self, ops, zeta, xi):
+        gxi = self._dn(ops, 1, zeta, xi)
+        zx, zy = zeta.lin(ops["dx"]), zeta.lin(ops["dy"])
+        xx, xy = xi.lin(ops["dx"]), xi.lin(ops["dy"])
+        s2 = 1.0 + zx * zx + zy * zy
+        pz = (gxi + zx * xx + zy * xy) / s2
+        px, py = xx - pz * zx, xy - pz * zy
+        Hz = self.H_i - pz
+        HN = (zx * px + zy * py) + Hz
+        H2 = px * px + py * py + Hz * Hz
+        Hn2 = HN * HN / s2
+        return 0.5 * (self.mu - 1.0) * (self.mu * Hn2 + (H2 - Hn2))
+
+    def residual(self, y, kp, tangent=True):
+        """y = (u, lam). Returns F (M + 1) and, with tangent, J (M+1 x M+1) and dF/deps."""
+        u, lam = y[:-1], y[-1]
+        zeta, xi, f, ten = self.fields(u, kp, tangent=tangent)
+        g = zeta + ten - f
+        rep = self.rep
+        F = np.r_[g.v[rep] + lam, self.wmE @ u / kp**2]
+        if not tangent:
+            return F
+        M = self.M
+        J = np.zeros((M + 1, M + 1))
+        J[:M, :M] = g.t[rep, :]
+        J[:M, M] = 1.0
+        J[M, :M] = self.wmE / kp**2
+        Feps = np.r_[-f.v[rep] / (1.0 + self.eps), 0.0]
+        return F, J, Feps
+
+    # ------------------------------------------------------------ Newton
+    def jvp(self, y, kp, v, F0=None, h=None):
+        """Directional derivative of the discrete residual by a one-sided difference."""
+        F0 = self.residual(y, kp, tangent=False) if F0 is None else F0
+        nv = np.linalg.norm(v)
+        if nv == 0:
+            return np.zeros_like(F0)
+        h = h or 1e-6 * (1 + np.linalg.norm(y)) / nv
+        return (self.residual(y + h * v, kp, tangent=False) - F0) / h
+
+    def newton_step(self, y, kp, F=None, J=None, rtol=1e-4, maxk=30):
+        """Newton step from right-preconditioned GMRES on the exact (finite-difference)
+        Jacobian, preconditioned by the shape-derivative Jacobian J."""
+        from scipy.linalg import lu_factor, lu_solve
+        if J is None:
+            F, J, _ = self.residual(y, kp)
+        lu = lu_factor(J)
+        x0 = lu_solve(lu, F)                  # preconditioner solution as the first guess
+        r0 = F - self.jvp(y, kp, x0, F0=F)
+        # GMRES on A P z = r0, x = x0 + P z  (small Arnoldi, modified Gram-Schmidt)
+        beta = np.linalg.norm(r0)
+        nF = np.linalg.norm(F)
+        if beta < rtol * nF:
+            return x0, 0
+        V = [r0 / beta]
+        H = np.zeros((maxk + 1, maxk))
+        Z = []
+        for k in range(maxk):
+            z = lu_solve(lu, V[k])
+            Z.append(z)
+            w = self.jvp(y, kp, z, F0=F)
+            for i in range(k + 1):
+                H[i, k] = w @ V[i]
+                w = w - H[i, k] * V[i]
+            H[k + 1, k] = np.linalg.norm(w)
+            e1 = np.zeros(k + 2); e1[0] = beta
+            c = np.linalg.lstsq(H[:k + 2, :k + 1], e1, rcond=None)[0]
+            res = np.linalg.norm(H[:k + 2, :k + 1] @ c - e1)
+            if res < rtol * nF or H[k + 1, k] < 1e-14:
+                break
+            V.append(w / H[k + 1, k])
+        return x0 + np.array(Z).T @ c, k + 1
+
+    def solve(self, u0, kp, lam0=0.0, tol=1e-9, maxit=30, verbose=False):
+        y = np.r_[u0, lam0]
+        hist = []
+        for it in range(maxit):
+            F, J, _ = self.residual(y, kp)
+            nr = np.abs(F).max()
+            hist.append(nr)
+            if nr < tol:
+                return y, True, hist
+            dy, nk = self.newton_step(y, kp, F, J, rtol=min(1e-2, 0.1 * nr))
+            if verbose:
+                print(f"  newton {it}: |F| {nr:.2e}  gmres {nk}", flush=True)
+            y = y - dy
+        return y, False, hist
+
+    # ------------------------------------------------------------ energy
+    def energy(self, y, kp, nquad=8):
+        """Energy per area relative to the flat surface, U = int_0^1 <zeta, U'(s zeta)> ds
+        (Gauss-Legendre in s), <f, g> = (1/A) int f g dx dy."""
+        x, w = np.polynomial.legendre.leggauss(nquad)
+        u = y[:-1]
+        z = self.E @ u
+        A = self.mesh.lat.area
+        out = 0.0
+        for si, wi in zip(0.5 * (x + 1), 0.5 * w):
+            zeta, xi, f, ten = self.fields(si * u, kp, tangent=False)
+            g = zeta.v + ten.v - f.v
+            out += wi * (self.wm @ (z * g)) / A
+        return out
+
+    def mass(self, y, kp):
+        """m = <grad_x zeta, G^-1 grad_x zeta>: kinetic coefficient of a uniform
+        translation (per area); needs the full (non-invariant) DN operator."""
+        z = self.E @ y[:-1]
+        surf = BEMSurface(self.mesh, kp * z, sym=False, **self.bem_kw)
+        Gl, _ = surf.dn_matrices()
+        G = kp * Gl
+        zx = kp * (self.Dx @ z)
+        N = self.N
+        B = np.zeros((N + 1, N + 1))
+        B[:N, :N] = G
+        B[:N, N] = 1.0
+        B[N, :N] = self.wm
+        phi = np.linalg.solve(B, np.r_[zx, 0.0])[:N]
+        return float(self.wm @ (zx * phi) / self.mesh.lat.area)
+
+
+def stress_free_kp(model, u0, kp0=1.0, h=0.01, tol=1e-5, maxit=8, verbose=False):
+    """kp* = argmin_kp E(kp) (energy per area of the relaxed hexagon), parabolic steps.
+    Returns (kp*, y*, dict(E, dE, d2E at kp*))."""
+    cache = {}
+    y = np.r_[u0, 0.0]
+
+    def E(kp, y0):
+        k = round(kp, 10)
+        if k not in cache:
+            yy, ok, _ = model.solve(y0[:-1], kp, lam0=y0[-1])
+            if not ok:
+                raise RuntimeError(f"static solve failed at kp = {kp}")
+            cache[k] = (model.energy(yy, kp), yy)
+        return cache[k]
+
+    kp = kp0
+    for it in range(maxit):
+        e0, y = E(kp, y)
+        em, _ = E(kp - h, y)
+        ep, _ = E(kp + h, y)
+        d1 = (ep - em) / (2 * h)
+        d2 = (ep - 2 * e0 + em) / h**2
+        step = -d1 / d2
+        if verbose:
+            print(f"  kp {kp:.6f}  E {e0:.8e}  dE {d1:.3e}  d2E {d2:.4e}  step {step:.2e}", flush=True)
+        step = float(np.clip(step, -2 * h, 2 * h))
+        kp += step
+        if abs(step) < tol:
+            break
+        h = min(h, max(2 * abs(step), 2e-3))
+    e0, y = E(kp, y)
+    em, _ = E(kp - h, y)
+    ep, _ = E(kp + h, y)
+    return kp, y, dict(E=e0, dE=(ep - em) / (2 * h), d2E=(ep - 2 * e0 + em) / h**2, h=h)
+
+
+def long_wave_speeds(model_fn, mesh, u, kp, lam=0.0, de=0.01, dkp=0.01, verbose=False):
+    """Acoustic speeds (c_T, c_L) of the hexagon lattice from its long-wave elasticity:
+
+        m c_T^2 = E_sh'' / 4 - kp E' / 4,     m c_L^2 = (kp^2 E'' + E_sh'') / 4 - kp E' / 2,
+
+    E(kp) the energy per area of the relaxed hexagon at lattice wavenumber kp, E_sh(e) that
+    of the relaxed lattice under the pure shear F = diag(1 + e, 1 - e) (C2v), and m the
+    kinetic coefficient of a uniform translation (BEMHex.mass). Derivation: W(F) = det F E
+    expanded about the (pre-stressed) state; isotropic in strain by hexagonal symmetry.
+    model_fn(mesh) -> BEMHex on that mesh (same mu, eps)."""
+    from .mesh import deformed
+    base = model_fn(mesh)
+    y0 = np.r_[u, lam]
+    out = {}
+    Ek = {}
+    for s in (-1, 0, 1):
+        yy, ok, _ = base.solve(y0[:-1], kp + s * dkp, lam0=lam)
+        Ek[s] = base.energy(yy, kp + s * dkp)
+        if s == 0:
+            y0 = yy
+    E0 = Ek[0]
+    dE = (Ek[1] - Ek[-1]) / (2 * dkp)
+    d2E = (Ek[1] - 2 * E0 + Ek[-1]) / dkp**2
+    Es = {}
+    for s in (-1, 1):
+        F = np.diag([1 + s * de, 1 - s * de])
+        md = model_fn(deformed(mesh, F))
+        # values at the deformed nodes = values at the undeformed ones (same dofs)
+        uf = base.E @ y0[:-1]
+        ud = np.linalg.lstsq(md.E, uf, rcond=None)[0]
+        yy, ok, _ = md.solve(ud, kp, lam0=y0[-1])
+        if not ok:
+            raise RuntimeError("shear solve failed")
+        Es[s] = md.energy(yy, kp)
+        if verbose:
+            print(f"  shear {s * de:+.3f}: E {Es[s]:.8e}", flush=True)
+    d2s = (Es[1] - 2 * E0 + Es[-1]) / de**2
+    m = base.mass(y0, kp)
+    cT2 = (d2s / 4 - kp * dE / 4) / m
+    cL2 = ((kp**2 * d2E + d2s) / 4 - kp * dE / 2) / m
+    out.update(E=E0, dE=dE, d2E=d2E, d2E_shear=d2s, m=m, cT=np.sqrt(cT2), cL=np.sqrt(cL2), y=y0)
+    return out
