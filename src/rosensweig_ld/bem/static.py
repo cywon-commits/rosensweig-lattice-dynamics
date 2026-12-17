@@ -23,7 +23,7 @@ the discretisation error, so Newton converges linearly (fast) to the discrete so
 import numpy as np
 
 from .dn import BEMSurface
-from .mesh import HexMesh, c6v_orbits, gradient_operator, mass_weights
+from .mesh import HexMesh, c6v_orbits, gradient_operator, hessian_operator, mass_weights
 
 
 def _z(t):
@@ -95,13 +95,31 @@ def _fd_jvp(Ffun, x, v, F0=None, h=None):
     return (Ffun(x + h * v) - F0) / h
 
 
-def _nk_step(Ffun, x, F, J, rtol=1e-4, maxk=30):
-    """Newton step: right-preconditioned GMRES (modified Gram-Schmidt) on the
-    finite-difference Jacobian of Ffun at x, preconditioner J (approximate Jacobian)."""
+def _backtrack(Ffun, x, dx, F0, amin=1.0 / 64):
+    """x - a dx with the largest a in 1, 1/2, ... giving a sufficient decrease of the
+    2-norm of F (F0: residual at x); a = amin if none does."""
+    n0 = np.linalg.norm(F0)
+    a = 1.0
+    while a >= amin:
+        xn = x - a * dx
+        try:
+            if np.linalg.norm(Ffun(xn)) < (1 - 1e-4 * a) * n0:
+                return xn, a
+        except (ValueError, np.linalg.LinAlgError):
+            pass
+        a *= 0.5
+    return x - amin * dx, amin
+
+
+def _nk_step(Ffun, x, F, J, rtol=1e-4, maxk=30, F0=None):
+    """Solve J_fd s = F: right-preconditioned GMRES (modified Gram-Schmidt) on the
+    finite-difference Jacobian J_fd of Ffun at x (F0 = Ffun(x), default F: the Newton
+    step), preconditioner J (approximate Jacobian)."""
     from scipy.linalg import lu_factor, lu_solve
+    F0 = F if F0 is None else F0
     lu = lu_factor(J)
     x0 = lu_solve(lu, F)
-    r0 = F - _fd_jvp(Ffun, x, x0, F)
+    r0 = F - _fd_jvp(Ffun, x, x0, F0)
     beta = np.linalg.norm(r0)
     nF = np.linalg.norm(F)
     if beta < rtol * nF:
@@ -112,7 +130,7 @@ def _nk_step(Ffun, x, F, J, rtol=1e-4, maxk=30):
     for k in range(maxk):
         z = lu_solve(lu, V[k])
         Z.append(z)
-        w = _fd_jvp(Ffun, x, z, F)
+        w = _fd_jvp(Ffun, x, z, F0)
         for i in range(k + 1):
             H[i, k] = w @ V[i]
             w = w - H[i, k] * V[i]
@@ -141,6 +159,7 @@ class BEMHex:
         self.N, self.M = self.E.shape
         Dx, Dy = gradient_operator(self.mesh)
         self.Dx, self.Dy = Dx.tocsr(), Dy.tocsr()
+        self.Dxx, self.Dxy, self.Dyy = (D.tocsr() for D in hessian_operator(self.mesh))
         self.wm = mass_weights(self.mesh)           # int f dx dy at kp = 1
         self.wmE = self.wm @ self.E
 
@@ -180,10 +199,11 @@ class BEMHex:
         def G(Mx):
             return lambda f: kp * (E @ (Mx @ red(f)))
 
-        def d(D):
-            return lambda f: kp * (D @ f)
+        def d(D, s=kp):
+            return lambda f: s * (D @ f)
 
-        return dict(z=z, surf=surf, Gl=Gl, Gu=Gu, Glf=G(Gl), Guf=G(Gu), dx=d(Dx), dy=d(Dy))
+        return dict(z=z, surf=surf, Gl=Gl, Gu=Gu, Glf=G(Gl), Guf=G(Gu), dx=d(Dx), dy=d(Dy),
+                    dxx=d(self.Dxx, kp**2), dxy=d(self.Dxy, kp**2), dyy=d(self.Dyy, kp**2))
 
     @staticmethod
     def _dn(ops, sign, zeta, psi):
@@ -229,9 +249,11 @@ class BEMHex:
             xi = Dual(xi_v, E @ dxi)
         f = self.traction(ops, zeta, xi)
         zx, zy = zeta.lin(ops["dx"]), zeta.lin(ops["dy"])
-        s = (1.0 + zx * zx + zy * zy).sqrt()
-        fx, fy = zx / s, zy / s
-        tension = -(fx.lin(ops["dx"]) + fy.lin(ops["dy"]))
+        zxx, zxy, zyy = zeta.lin(ops["dxx"]), zeta.lin(ops["dxy"]), zeta.lin(ops["dyy"])
+        s2 = 1.0 + zx * zx + zy * zy
+        # -div(grad z / s) = -[(1 + zy^2) zxx - 2 zx zy zxy + (1 + zx^2) zyy] / s^3
+        num = (1.0 + zy * zy) * zxx - 2.0 * zx * zy * zxy + (1.0 + zx * zx) * zyy
+        tension = -(num / (s2 * s2.sqrt()))
         return zeta, xi, f, tension
 
     def traction(self, ops, zeta, xi):
@@ -264,6 +286,29 @@ class BEMHex:
         Feps = np.r_[-f.v[rep] / (1.0 + self.eps), 0.0]
         return F, J, Feps
 
+    def residual_eps(self, y, kp):
+        """(F, dF/deps) without the shape tangent."""
+        u, lam = y[:-1], y[-1]
+        zeta, xi, f, ten = self.fields(u, kp, tangent=False)
+        g = zeta.v + ten.v - f.v
+        rep = self.rep
+        F = np.r_[g[rep] + lam, self.wmE @ u / kp**2]
+        return F, np.r_[-f.v[rep] / (1.0 + self.eps), 0.0]
+
+    def fd_jacobian(self, y, kp, F0=None, h=1e-6):
+        """Jacobian of the discrete residual by finite differences (M residual evaluations;
+        the lam column and the mass row are exact)."""
+        M = self.M
+        F0 = self.residual(y, kp, tangent=False) if F0 is None else F0
+        J = np.zeros((M + 1, M + 1))
+        for j in range(M):
+            yy = y.copy()
+            yy[j] += h
+            J[:, j] = (self.residual(yy, kp, tangent=False) - F0) / h
+        J[:M, M] = 1.0
+        J[M, :M] = self.wmE / kp**2
+        return J
+
     # ------------------------------------------------------------ Newton
     def jvp(self, y, kp, v, F0=None, h=None):
         """Directional derivative of the discrete residual by a one-sided difference."""
@@ -286,10 +331,17 @@ class BEMHex:
             if nr < tol:
                 return y, True, hist
             dy, nk = self.newton_step(y, kp, F, J, rtol=1e-3)
+            y, a = _backtrack(lambda x: self.residual(x, kp, tangent=False), y, dy, F)
             if verbose:
-                print(f"  newton {it}: |F| {nr:.2e}  gmres {nk}", flush=True)
-            y = y - dy
+                print(f"  newton {it}: |F| {nr:.2e}  gmres {nk}  step {a:g}", flush=True)
         return y, False, hist
+
+    def dy_dkp(self, y, kp, h=1e-6):
+        """Tangent of the solution along kp: J dy = -dF/dkp (finite-difference Jacobian)."""
+        F0, J, _ = self.residual(y, kp)
+        Fk = (self.residual(y, kp + h, tangent=False) - F0) / h
+        s, _ = _nk_step(lambda x: self.residual(x, kp, tangent=False), y, Fk, J, 1e-4, 40, F0=F0)
+        return -s
 
     # ----------------------------------------------------- continuation
     def _aug(self, x, kp, x0, t, tangent=True):
@@ -306,20 +358,28 @@ class BEMHex:
         return np.r_[F, t @ (x - x0)], Ja
 
     def continuation(self, y0, eps0, kp, ds=0.02, steps=50, direction=1, eps_range=(-1, 1),
-                     tol=1e-7, verbose=True, stop=None, scale=None):
+                     tol=1e-7, verbose=True, stop=None, precond="fd", refresh=25, save=None):
         """Pseudo-arclength continuation of the hexagon branch in eps at fixed kp.
         Arclength metric: |du|^2 / M (rms nodal height) + deps^2 (lam excluded).
+        Newton-Krylov on the augmented system; preconditioner: the finite-difference
+        Jacobian (precond="fd", recomputed when GMRES needs more than `refresh`
+        iterations) or the shape-derivative Jacobian ("lannes").
         Returns a list of (eps, y) and the indices where eps(s) turns (folds)."""
         M = self.M
         w = np.r_[np.ones(M) / M, 0.0, 1.0]           # metric weights on (u, lam, eps)
         x = np.r_[y0, eps0]
-        # initial tangent: J dy/deps = -Fe
         self.set_eps(eps0)
-        F, J, Fe = self.residual(y0, kp)
-        dy = -np.linalg.solve(J, Fe)
-        t = np.r_[dy, 1.0] * direction
+        Jc = self.fd_jacobian(y0, kp) if precond == "fd" else self.residual(y0, kp)[1]
+        _, Fe = self.residual_eps(y0, kp)
+        t = np.r_[-np.linalg.solve(Jc, Fe), 1.0] * direction
         t /= np.sqrt(np.sum(w * t * t))
         out, folds = [(eps0, y0.copy())], []
+        nfd = 1
+
+        def aug_F(z, x0, tw):
+            self.set_eps(z[-1])
+            return np.r_[self.residual(z[:-1], kp, tangent=False), tw @ (z - x0)]
+
         for k in range(steps):
             h = ds
             for attempt in range(6):
@@ -327,16 +387,29 @@ class BEMHex:
                 tw = w * t
                 xx = x0.copy()
                 ok = False
-                for it in range(15):
-                    G, Ja = self._aug(xx, kp, x0, tw)
+                for it in range(12):
+                    self.set_eps(xx[-1])
+                    F, Fe = self.residual_eps(xx[:-1], kp)
+                    G = np.r_[F, tw @ (xx - x0)]
                     if verbose > 1:
                         print(f"    newton {it}: |G| {np.abs(G).max():.2e}", flush=True)
                     if np.abs(G).max() < tol:
                         ok = True
                         break
-                    step, _ = _nk_step(lambda z: self._aug(z, kp, x0, tw, tangent=False), xx, G, Ja,
-                                       1e-3, 30)
-                    xx = xx - step
+                    if precond != "fd":
+                        Jc = self.residual(xx[:-1], kp)[1]
+                    n = M + 2
+                    Ja = np.zeros((n, n))
+                    Ja[:-1, :-1] = Jc
+                    Ja[:-1, -1] = Fe
+                    Ja[-1] = tw
+                    step, nk = _nk_step(lambda z: aug_F(z, x0, tw), xx, G, Ja, 1e-3, 40)
+                    xx, a = _backtrack(lambda z: aug_F(z, x0, tw), xx, step, G)
+                    if precond == "fd" and (nk > refresh or a < 0.5):
+                        Jc = self.fd_jacobian(xx[:-1], kp)
+                        nfd += 1
+                        if verbose > 1:
+                            print(f"    (gmres {nk}, step {a:g}: Jacobian refreshed)", flush=True)
                     if not np.all(np.isfinite(xx)):
                         break
                 if ok:
@@ -352,9 +425,11 @@ class BEMHex:
                 folds.append(len(out))
             t, x = tn, xx
             out.append((x[-1], x[:-1].copy()))
+            if save is not None:
+                save(out)
             if verbose:
                 print(f"  cont {k}: eps {x[-1]:+.5f}  R {self.R(x[:-2], kp):.5f}  zmax {x[:-2].max():.4f}"
-                      f"  zmin {x[:-2].min():.4f}  ds {h:.3g}", flush=True)
+                      f"  zmin {x[:-2].min():.4f}  ds {h:.3g}  (fd Jacobians {nfd})", flush=True)
             if not (eps_range[0] <= x[-1] <= eps_range[1]):
                 break
             if stop is not None and stop(x):
@@ -430,7 +505,7 @@ def stress_free_kp(model, u0, kp0=1.0, h=0.01, tol=1e-5, maxit=8, verbose=False)
     return kp, y, dict(E=e0, dE=(ep - em) / (2 * h), d2E=(ep - 2 * e0 + em) / h**2, h=h)
 
 
-def long_wave_speeds(model_fn, mesh, u, kp, lam=0.0, de=0.01, dkp=0.01, verbose=False):
+def long_wave_speeds(model_fn, mesh, u, kp, lam=0.0, de=0.005, dkp=0.005, verbose=False):
     """Acoustic speeds (c_T, c_L) of the hexagon lattice from its long-wave elasticity:
 
         m c_T^2 = E_sh'' / 4 - kp E' / 4,     m c_L^2 = (kp^2 E'' + E_sh'') / 4 - kp E' / 2,
@@ -445,8 +520,15 @@ def long_wave_speeds(model_fn, mesh, u, kp, lam=0.0, de=0.01, dkp=0.01, verbose=
     y0 = np.r_[u, lam]
     out = {}
     Ek = {}
+    y0, ok, _ = base.solve(y0[:-1], kp, lam0=lam)
+    if not ok:
+        raise RuntimeError("static solve failed at the base kp")
+    dydk = base.dy_dkp(y0, kp)
     for s in (-1, 0, 1):
-        yy, ok, _ = base.solve(y0[:-1], kp + s * dkp, lam0=lam)
+        yp = y0 + s * dkp * dydk
+        yy, ok, _ = base.solve(yp[:-1], kp + s * dkp, lam0=yp[-1])
+        if not ok:
+            raise RuntimeError(f"static solve failed at kp = {kp + s * dkp}")
         Ek[s] = base.energy(yy, kp + s * dkp)
         if s == 0:
             y0 = yy

@@ -127,7 +127,7 @@ def _patch_stencils(mesh, deg=4):
         for a_ in range(3):
             node_elems[E[e, a_]].append(e)
     pw = [(i, j) for i in range(deg + 1) for j in range(deg + 1 - i)]
-    rows, cols, vx, vy = [], [], [], []
+    rows, cols, vx, vy, vxx, vxy, vyy = [], [], [], [], [], [], []
     for d in range(mesh.N):
         els = set()
         for e in np.where((E == d).any(1))[0]:
@@ -157,14 +157,27 @@ def _patch_stencils(mesh, deg=4):
         cols += list(ids)
         vx += list(C[ix] / h)
         vy += list(C[iy] / h)
+        vxx += list(2 * C[pw[:k].index((2, 0))] / h**2)
+        vxy += list(C[pw[:k].index((1, 1))] / h**2)
+        vyy += list(2 * C[pw[:k].index((0, 2))] / h**2)
     shp = (mesh.N, mesh.N)
-    return csr_matrix((vx, (rows, cols)), shp), csr_matrix((vy, (rows, cols)), shp)
+    mk = lambda v: csr_matrix((v, (rows, cols)), shp)
+    return mk(vx), mk(vy), mk(vxx), mk(vxy), mk(vyy)
 
 
 def gradient_operator(mesh):
+    """Sparse (Dx, Dy) at the nodes (degree-4 patch fits, O(h^4))."""
     if not hasattr(mesh, "_grad"):
         mesh._grad = _patch_stencils(mesh)
-    return mesh._grad
+    return mesh._grad[:2]
+
+
+def hessian_operator(mesh):
+    """Sparse (Dxx, Dxy, Dyy) at the nodes from the same single patch fit (compact: no
+    composition of first-derivative stencils, which would leave grid-scale modes soft)."""
+    if not hasattr(mesh, "_grad"):
+        mesh._grad = _patch_stencils(mesh)
+    return mesh._grad[2:]
 
 
 POWERS4 = [(i, j) for i in range(5) for j in range(5 - i)]
