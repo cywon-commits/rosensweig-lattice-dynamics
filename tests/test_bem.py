@@ -113,3 +113,62 @@ def test_wavy_surface_exact_harmonic_traces():
         errs.append(max(el, eu))
     assert errs[1] < 2e-3
     assert errs[1] < errs[0] / 3      # better than O(h^2) (ratio 2.25)
+
+
+# ------------------------------------------------------------ statics on the mesh
+from rosensweig_ld.bem.mesh import c6v_orbits, deformed, mass_weights
+from rosensweig_ld.bem.static import BEMHex
+
+
+def _hex_surface(m, amp=0.3):
+    B1, B2 = m.lat.b
+    x = m.xy
+    return amp * (np.cos(x @ B1) + np.cos(x @ B2) + np.cos(x @ (B1 + B2)))
+
+
+def test_orbits_and_mass_weights():
+    m = HexMesh(6, 1.4)
+    o = c6v_orbits(m)
+    assert set(np.unique(o["size"])) <= {1, 2, 3, 6, 12}    # 2, 3: WS corners, edge midpoints
+    z = _hex_surface(m)
+    assert np.allclose(z[o["perm"]], z[None], atol=1e-12)        # invariant surface
+    w = mass_weights(m)
+    assert abs(w.sum() - m.lat.area) < 1e-10
+    assert abs(w @ z) < 1e-3 * m.lat.area                         # mean of cosines ~ 0
+    d = deformed(m, np.diag([1.02, 0.98]))
+    od = c6v_orbits(d)
+    assert od["perm"].shape[0] == 4 and abs(mass_weights(d).sum() - d.lat.area) < 1e-10
+
+
+def test_symmetric_assembly_matches_full():
+    m = HexMesh(6, 1.4)
+    z = _hex_surface(m)
+    Gl, Gu = BEMSurface(m, z).dn_matrices()
+    S = BEMSurface(m, z, sym=True)
+    gl, gu = S.dn_matrices()
+    psi = np.exp(0.5 * z)
+    r = S.rows
+    assert np.abs((Gl @ psi)[r] - gl @ psi[r]).max() < 1e-4 * np.abs(Gl @ psi).max()
+    assert np.abs((Gu @ psi)[r] - gu @ psi[r]).max() < 1e-4 * np.abs(Gu @ psi).max()
+
+
+def test_flat_state_traction_and_balance():
+    """zeta = 0: f = (mu - 1) mu H_i^2 / 2 (normal field only), balanced by lambda."""
+    mod = BEMHex(mu=3.0, eps=0.1, n=6)
+    y = np.zeros(mod.M + 1)
+    _, _, f, _ = mod.fields(y[:-1], 1.0, tangent=False)
+    f0 = 0.5 * (mod.mu - 1) * mod.mu * mod.H_i**2
+    assert np.abs(f.v - f0).max() < 1e-10
+    y[-1] = f0
+    assert np.abs(mod.residual(y, 1.0, tangent=False)).max() < 1e-10
+
+
+def test_shape_derivative_jacobian_close_to_fd():
+    """The Lannes-type Jacobian (GMRES preconditioner) approximates the discrete one."""
+    mod = BEMHex(mu=2.0, eps=0.0, n=6)
+    u = _hex_surface(mod.mesh, 0.15)[mod.rep]
+    y = np.r_[u, 2.0]
+    F, J, _ = mod.residual(y, 1.0)
+    v = np.random.default_rng(1).standard_normal(len(y))
+    fd = mod.jvp(y, 1.0, v, F0=F)
+    assert np.linalg.norm(J @ v - fd) < 0.1 * np.linalg.norm(fd)

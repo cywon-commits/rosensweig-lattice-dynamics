@@ -42,7 +42,7 @@ class BEMSurface:
                representatives), 12x cheaper to assemble."""
 
     def __init__(self, mesh, zeta, n_far=4, n_duffy=12, eta=5.0, maxdepth=8, table_h=0.1,
-                 sym=False):
+                 sym=False, n_reg=2):
         self.mesh = mesh
         self.zeta = np.asarray(zeta, float)
         lat = mesh.lat
@@ -62,13 +62,15 @@ class BEMSurface:
         cen = X.mean(1)
         rad = np.sqrt(np.max(np.sum((X - cen[:, None]) ** 2, -1), 1))
         tab = get_table(lat, z.max() - z.min(), table_h)
-        if rad.max() > 0.6:
+        hrad = np.sqrt(np.max(np.sum((X[..., :2] - cen[:, None, :2]) ** 2, -1), 1))
+        if hrad.max() > 0.6:   # horizontal reach of an element beyond the WS cell vs table margin
             raise ValueError("elements too large for the G_reg table margin; refine the mesh")
         RU, RV, RW = tri_rule(n_far)
         DS, DW = gauss01(n_duffy)
         S, D = assemble(self.tgt, np.ascontiguousarray(rows), mesh.N, self.X, self.GE,
                         mesh.elem_dof, cen, rad, lat.a, np.linalg.inv(lat.a), tab.data,
-                        tab.x0, tab.h, RU, RV, RW, DS, DW, eta, maxdepth)
+                        tab.x0, tab.h, RU, RV, RW, DS, DW, eta, maxdepth,
+                        *tri_rule(n_reg))
         w = surface_weights(self.X, self.GE, mesh.elem_dof, mesh.N, RU, RV, RW)
         self.D1 = D.sum(1)
         if sym:

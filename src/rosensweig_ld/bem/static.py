@@ -86,6 +86,47 @@ class Dual:
         return Dual(L(self.v), 0.0 if _z(self.t) else L(self.t))
 
 
+def _fd_jvp(Ffun, x, v, F0=None, h=None):
+    F0 = Ffun(x) if F0 is None else F0
+    nv = np.linalg.norm(v)
+    if nv == 0:
+        return np.zeros_like(F0)
+    h = h or 1e-6 * (1 + np.linalg.norm(x)) / nv
+    return (Ffun(x + h * v) - F0) / h
+
+
+def _nk_step(Ffun, x, F, J, rtol=1e-4, maxk=30):
+    """Newton step: right-preconditioned GMRES (modified Gram-Schmidt) on the
+    finite-difference Jacobian of Ffun at x, preconditioner J (approximate Jacobian)."""
+    from scipy.linalg import lu_factor, lu_solve
+    lu = lu_factor(J)
+    x0 = lu_solve(lu, F)
+    r0 = F - _fd_jvp(Ffun, x, x0, F)
+    beta = np.linalg.norm(r0)
+    nF = np.linalg.norm(F)
+    if beta < rtol * nF:
+        return x0, 0
+    V = [r0 / beta]
+    H = np.zeros((maxk + 1, maxk))
+    Z = []
+    for k in range(maxk):
+        z = lu_solve(lu, V[k])
+        Z.append(z)
+        w = _fd_jvp(Ffun, x, z, F)
+        for i in range(k + 1):
+            H[i, k] = w @ V[i]
+            w = w - H[i, k] * V[i]
+        H[k + 1, k] = np.linalg.norm(w)
+        e1 = np.zeros(k + 2)
+        e1[0] = beta
+        c = np.linalg.lstsq(H[:k + 2, :k + 1], e1, rcond=None)[0]
+        res = np.linalg.norm(H[:k + 2, :k + 1] @ c - e1)
+        if res < rtol * nF or H[k + 1, k] < 1e-14:
+            break
+        V.append(w / H[k + 1, k])
+    return x0 + np.array(Z).T @ c, k + 1
+
+
 class BEMHex:
     """Static C6v hexagons on the BEM mesh for a given mu, eps, kp."""
 
@@ -226,47 +267,16 @@ class BEMHex:
     # ------------------------------------------------------------ Newton
     def jvp(self, y, kp, v, F0=None, h=None):
         """Directional derivative of the discrete residual by a one-sided difference."""
-        F0 = self.residual(y, kp, tangent=False) if F0 is None else F0
-        nv = np.linalg.norm(v)
-        if nv == 0:
-            return np.zeros_like(F0)
-        h = h or 1e-6 * (1 + np.linalg.norm(y)) / nv
-        return (self.residual(y + h * v, kp, tangent=False) - F0) / h
+        return _fd_jvp(lambda x: self.residual(x, kp, tangent=False), y, v, F0, h)
 
     def newton_step(self, y, kp, F=None, J=None, rtol=1e-4, maxk=30):
         """Newton step from right-preconditioned GMRES on the exact (finite-difference)
         Jacobian, preconditioned by the shape-derivative Jacobian J."""
-        from scipy.linalg import lu_factor, lu_solve
         if J is None:
             F, J, _ = self.residual(y, kp)
-        lu = lu_factor(J)
-        x0 = lu_solve(lu, F)                  # preconditioner solution as the first guess
-        r0 = F - self.jvp(y, kp, x0, F0=F)
-        # GMRES on A P z = r0, x = x0 + P z  (small Arnoldi, modified Gram-Schmidt)
-        beta = np.linalg.norm(r0)
-        nF = np.linalg.norm(F)
-        if beta < rtol * nF:
-            return x0, 0
-        V = [r0 / beta]
-        H = np.zeros((maxk + 1, maxk))
-        Z = []
-        for k in range(maxk):
-            z = lu_solve(lu, V[k])
-            Z.append(z)
-            w = self.jvp(y, kp, z, F0=F)
-            for i in range(k + 1):
-                H[i, k] = w @ V[i]
-                w = w - H[i, k] * V[i]
-            H[k + 1, k] = np.linalg.norm(w)
-            e1 = np.zeros(k + 2); e1[0] = beta
-            c = np.linalg.lstsq(H[:k + 2, :k + 1], e1, rcond=None)[0]
-            res = np.linalg.norm(H[:k + 2, :k + 1] @ c - e1)
-            if res < rtol * nF or H[k + 1, k] < 1e-14:
-                break
-            V.append(w / H[k + 1, k])
-        return x0 + np.array(Z).T @ c, k + 1
+        return _nk_step(lambda x: self.residual(x, kp, tangent=False), y, F, J, rtol, maxk)
 
-    def solve(self, u0, kp, lam0=0.0, tol=1e-9, maxit=30, verbose=False):
+    def solve(self, u0, kp, lam0=0.0, tol=1e-8, maxit=30, verbose=False):
         y = np.r_[u0, lam0]
         hist = []
         for it in range(maxit):
@@ -275,11 +285,82 @@ class BEMHex:
             hist.append(nr)
             if nr < tol:
                 return y, True, hist
-            dy, nk = self.newton_step(y, kp, F, J, rtol=min(1e-2, 0.1 * nr))
+            dy, nk = self.newton_step(y, kp, F, J, rtol=1e-3)
             if verbose:
                 print(f"  newton {it}: |F| {nr:.2e}  gmres {nk}", flush=True)
             y = y - dy
         return y, False, hist
+
+    # ----------------------------------------------------- continuation
+    def _aug(self, x, kp, x0, t, tangent=True):
+        """Pseudo-arclength system in x = (u, lam, eps): F(y; eps) = 0, t.(x - x0) = 0."""
+        self.set_eps(x[-1])
+        if not tangent:
+            return np.r_[self.residual(x[:-1], kp, tangent=False), t @ (x - x0)]
+        F, J, Fe = self.residual(x[:-1], kp)
+        n = len(x)
+        Ja = np.zeros((n, n))
+        Ja[:-1, :-1] = J
+        Ja[:-1, -1] = Fe
+        Ja[-1] = t
+        return np.r_[F, t @ (x - x0)], Ja
+
+    def continuation(self, y0, eps0, kp, ds=0.02, steps=50, direction=1, eps_range=(-1, 1),
+                     tol=1e-7, verbose=True, stop=None, scale=None):
+        """Pseudo-arclength continuation of the hexagon branch in eps at fixed kp.
+        Arclength metric: |du|^2 / M (rms nodal height) + deps^2 (lam excluded).
+        Returns a list of (eps, y) and the indices where eps(s) turns (folds)."""
+        M = self.M
+        w = np.r_[np.ones(M) / M, 0.0, 1.0]           # metric weights on (u, lam, eps)
+        x = np.r_[y0, eps0]
+        # initial tangent: J dy/deps = -Fe
+        self.set_eps(eps0)
+        F, J, Fe = self.residual(y0, kp)
+        dy = -np.linalg.solve(J, Fe)
+        t = np.r_[dy, 1.0] * direction
+        t /= np.sqrt(np.sum(w * t * t))
+        out, folds = [(eps0, y0.copy())], []
+        for k in range(steps):
+            h = ds
+            for attempt in range(6):
+                x0 = x + h * t
+                tw = w * t
+                xx = x0.copy()
+                ok = False
+                for it in range(15):
+                    G, Ja = self._aug(xx, kp, x0, tw)
+                    if verbose > 1:
+                        print(f"    newton {it}: |G| {np.abs(G).max():.2e}", flush=True)
+                    if np.abs(G).max() < tol:
+                        ok = True
+                        break
+                    step, _ = _nk_step(lambda z: self._aug(z, kp, x0, tw, tangent=False), xx, G, Ja,
+                                       1e-3, 30)
+                    xx = xx - step
+                    if not np.all(np.isfinite(xx)):
+                        break
+                if ok:
+                    break
+                h *= 0.5
+                if verbose:
+                    print(f"  step {k}: no convergence, ds -> {h:.3g}", flush=True)
+            if not ok:
+                break
+            tn = xx - x
+            tn /= np.sqrt(np.sum(w * tn * tn))
+            if np.sign(tn[-1]) != np.sign(t[-1]) and k > 0:
+                folds.append(len(out))
+            t, x = tn, xx
+            out.append((x[-1], x[:-1].copy()))
+            if verbose:
+                print(f"  cont {k}: eps {x[-1]:+.5f}  R {self.R(x[:-2], kp):.5f}  zmax {x[:-2].max():.4f}"
+                      f"  zmin {x[:-2].min():.4f}  ds {h:.3g}", flush=True)
+            if not (eps_range[0] <= x[-1] <= eps_range[1]):
+                break
+            if stop is not None and stop(x):
+                break
+        self.set_eps(eps0)
+        return out, folds
 
     # ------------------------------------------------------------ energy
     def energy(self, y, kp, nquad=8):

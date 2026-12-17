@@ -117,11 +117,12 @@ def _sub(Xe, ge, p, N, Nu, Nv, y, nv, c, t):
 
 @nb.njit(cache=True, parallel=True)
 def assemble(tgt, tid, Ncol, X, GE, dof, cen, rad, A, Ainv, tab, x0, h, RU, RV, RW, DS, DW,
-             eta, maxdepth):
+             eta, maxdepth, RRU, RRV, RRW):
     """S, D (Nt x Ncol). tgt: Nt x 3 targets, tid: their dof indices (self detection); X: Ne x 6 x 3 elements (local coordinates);
     dof: Ne x 6; cen/rad: element centroid (Ne x 3) and radius; A: lattice rows a1, a2;
     GE: Ne x (3 + K) polynomial geometry records (see _point);
-    (RU, RV, RW): standard triangle rule; (DS, DW): Gauss rule on [0, 1] for Duffy."""
+    (RU, RV, RW): standard triangle rule; (DS, DW): Gauss rule on [0, 1] for Duffy;
+    (RRU, RRV, RRW): rule for the smooth part G_reg (smooth on the cell scale)."""
     Nt = tgt.shape[0]
     Ne = X.shape[0]
     S = np.zeros((Nt, Ncol))
@@ -164,9 +165,14 @@ def assemble(tgt, tid, Ncol, X, GE, dof, cen, rad, A, Ainv, tab, x0, h, RU, RV, 
                     t[0] = Xe[a, 0]; t[1] = Xe[a, 1]; t[2] = Xe[a, 2]
             dist = np.sqrt((t[0] - cen[e, 0]) ** 2 + (t[1] - cen[e, 1]) ** 2 + (t[2] - cen[e, 2]) ** 2)
             near = dist < eta * rad[e]
-            # smooth part (and the far free-space part) with the standard rule
-            for q in range(nq):
-                _acc(Xe, ge, RU[q], RV[q], RW[q], t, (loc < 0) and (not near), True,
+            # far free-space part with the standard rule
+            if loc < 0 and not near:
+                for q in range(nq):
+                    _acc(Xe, ge, RU[q], RV[q], RW[q], t, True, False,
+                         tab, x0, h, Srow, Drow, de, N, Nu, Nv, y, nv, tmp)
+            # smooth periodic part G_reg with the (cheaper) smooth rule, on every element
+            for q in range(RRU.shape[0]):
+                _acc(Xe, ge, RRU[q], RRV[q], RRW[q], t, False, True,
                      tab, x0, h, Srow, Drow, de, N, Nu, Nv, y, nv, tmp)
             if loc >= 0:
                 # Duffy on the sub-triangles with apex at the target node
