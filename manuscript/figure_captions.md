@@ -9,7 +9,7 @@ eps is the reduced field (critical field at eps = 0).
 | # | Claim | Grade | Figure |
 |---|---|---|---|
 | C1 | The spike lattice is a 2D crystal: six low pattern modes per wave vector, at Gamma A1 + E2 + E1 + B1; E1 is the pair of acoustic phonons | proved (C6v characters), numerically checked | Fig. 1, Fig. 3 |
-| C2 | The sound speeds are set by the flat-surface spectrum, c_T = (1/2)(g sigma/rho)^(1/4), c_L = sqrt(3) c_T, independent of amplitude, field and mu_r at leading order; nonlinear hexagons stay within 10 % (c_T) and 12 % (c_L) of it on the stress-free lattice | proved (weakly nonlinear), numerically checked | Fig. 2 |
+| C2 | The sound speeds are set by the flat-surface spectrum, c_T = (1/2)(g sigma/rho)^(1/4), c_L = sqrt(3) c_T, independent of amplitude, field and mu_r at leading order; nonlinear hexagons stay within 10 % (c_T) and 12 % (c_L) of it on the stress-free lattice away from the saddle node; towards the saddle node the longitudinal speed softens (mu_r = 3: c_L from 0.75 to 0.13 on the pinned lattice) | proved (weakly nonlinear), numerically checked | Fig. 2 |
 | C3 | The nonlinear crystal has the predicted band layout; the acoustic branches leave Gamma with those slopes | numerically checked | Fig. 3 |
 | C4 | Hexagons are subcritical; the breathing mode A1 softens towards the saddle node; the triad-phase mode B1 follows 9 beta (1 + eps) g k_c^2 R only at small amplitude | numerically checked (exponent 1/2 of A1: toy model only) | Fig. 4 |
 | C5 | Viscosity turns the phonons diffusive below Q_c = 0.7625, Q = c q/(nu k_c^2), through one universal equation | proved within the reduction, numerically checked (toy model) | Fig. 5 |
@@ -28,15 +28,17 @@ amplitudes: A1 and E2 change their moduli, E1 and B1 their phases. E1 is a rigid
 continues into the two acoustic phonons. Leading-order shapes; each map is normalized to its
 maximum, white is zero.
 
-**Fig. 2** (`fig2_sound_speed.pdf`, single column). The sound speeds stay close to the
-leading-order values c_T = 1/2 and c_L = sqrt(3)/2 (solid lines) while the pattern amplitude varies
-tenfold. Symbols: nonlinear static hexagons for mu_r = 1.3-3 (colors) between the saddle node and
-eps = 0.2. Circles: spectral Dirichlet-Neumann solver; squares: real-space cell solver at eps = 0;
-both on the stress-free lattice. Open triangles: boundary elements on a lattice pinned at k_c; the
-lowest pair lies 0.013 above the saddle node of mu_r = 3. Bars: change between the two highest
-resolutions (circles) or difference between elasticity and band slope (squares); where invisible
-they are smaller than the symbols, and none is available for the mu_r = 3 points. Dashed: transverse
-speed if every cone carried its own material mass, (1/2) sqrt(3 k_c R/a) with a = 1.03.
+**Fig. 2** (`fig2_sound_speed.pdf`, single column). Away from the saddle node the sound speeds
+stay close to the leading-order values c_T = 1/2 and c_L = sqrt(3)/2 (solid lines) while the
+pattern amplitude varies tenfold; towards the saddle node the longitudinal speed softens. Symbols:
+nonlinear static hexagons for mu_r = 1.3-3 (colors) between the saddle node and eps = 0.2. Circles:
+spectral Dirichlet-Neumann solver; squares: real-space cell solver at eps = 0; filled triangles:
+boundary elements (BEM); all on the stress-free lattice. Open triangles, joined by a line: BEM on a
+lattice pinned at k_c, from eps = 0.20 down to 0.001 above the saddle node of mu_r = 3
+(eps_sn = -0.112), where c_L falls to 0.13 while c_T changes by 10 %. Bars: change between the two
+highest resolutions (circles, three of the open triangles) or difference between elasticity and
+band slope (squares); where invisible they are smaller than the symbols. Dashed: transverse speed if
+every cone carried its own material mass, (1/2) sqrt(3 k_c R/a) with a = 1.03.
 
 **Fig. 3** (`fig3_bands.pdf`, single column). Six pattern bands lie below omega = 0.61: two acoustic
 branches that leave Gamma with the slopes c_T and c_L (black lines, leading order at the lattice
@@ -71,7 +73,9 @@ dotted: Lamb's decay rate 2. Deterministic roots, no error bars; the median dist
 | c_T (stress-free) 0.451-0.502, i.e. 0.90-1.005 of 1/2 | dn_phonons_mu*.npz (cT), hex_bands_analysis_chi{0.5,1}_N24.json, hex_gamma_chi2.json (cT_elastic) | Fig. 2 | C2 "within 10 %" |
 | c_L (stress-free) 0.766-0.867, i.e. 0.885-1.001 of sqrt(3)/2; c_L/c_T 1.665-1.727 | same | Fig. 2 | C2 "within 12 %" |
 | amplitude range k_c R 0.036-0.334 (stress-free), to 0.387 (pinned) | same (R, R1) | Fig. 2 | caption "tenfold" |
-| pinned mu_r = 3: c_T 0.418, 0.452, 0.449; c_L 0.596, 0.748, 0.772 at eps -0.0995, -0.0029, 0.2044 | bem_speeds_mu3_n16_p1.4.npz | Fig. 2 | caption |
+| pinned mu_r = 3 (n = 16), eps -0.1110 ... 0.2044: c_T 0.405-0.452, c_L 0.127, 0.490, 0.596, 0.646, 0.678, 0.703, 0.737, 0.748, 0.772 | bem_speeds_mu3_n16_p1.4.npz, bem_speed_scan_mu3.csv | Fig. 2 | caption, C2 |
+| mesh check n = 12 against n = 16 (pinned, eps -0.1077, -0.0995, -0.0029): c_T within 0.0011, c_L within 0.0023 | bem_speed_scan_mu3.csv | Fig. 2 bars | caption |
+| stress-free mu_r = 3 (BEM, n = 12): eps -0.0029: k* 0.891, c_T 0.458, c_L 0.807; eps -0.0746: k* 0.859, c_T 0.391, c_L 0.683 | bem_speed_scan_mu3.csv (lattice = free, kp_converged = 1) | Fig. 2 | not yet in C2 |
 | mu_r = 2, eps = 0: k* 0.957, k_c R 0.162; band slopes 0.468/0.789 (Gamma-M), 0.474/0.780 (Gamma-K); lines 0.489/0.847 | hex_bands_chi1_N24.json, hex_bands_analysis_chi1_N24.json | Fig. 3 | caption |
 | Gamma levels omega (omega^2): A1 0.405 (0.164), E2 0.532 (0.283), B1 0.600 (0.360) | hex_bands_chi1_N24.json | Fig. 3 | caption "below 0.61" |
 | saddle nodes eps_sn -0.0026, -0.0070, -0.0304, -0.1122 (mu_r 1.3, 1.5, 2, 3); eps_sn/beta^2 -0.151, -0.175, -0.273, -0.449; beta -> 0: -0.136 | dn_phonons_mu*.npz, bem_branch_mu3_n16_p1.4.npz (eps_sn) | Fig. 4(a) | - |

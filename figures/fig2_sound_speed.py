@@ -7,12 +7,16 @@ Points: nonlinear static hexagons (deep layer, linear magnetisation mu_r), three
   squares    real-space cell solver at eps = 0, stress-free lattice, c from elasticity and the
              exact Goldstone mass   data/hex_bands_analysis_chi{0.5,1}_N24.json, data/hex_gamma_chi2.json
              bars (chi = 0.5, 1): difference to the Bloch band slope
-  triangles  boundary elements, lattice pinned at k_c (open)   data/bem_speeds_mu3_n16_p1.4.npz
+  triangles  boundary elements (BEM), mu_r = 3: open = lattice pinned at k_c (n = 16; thin line joins
+             them), filled = stress-free lattice (n = 12)
+             data/bem_speeds_mu3_n16_p1.4.npz, data/bem_speed_scan_mu3.csv (scripts/bem_speed_scan.py)
+             bars (pinned, three states): |c(n = 16) - c(n = 12)|
 Lines: leading order c_T = 1/2, c_L = sqrt(3)/2 in units (g sigma/rho)^(1/4);
 dashed: c_T of a particle picture with the cones' material mass, (1/2) sqrt(3 k_c R/a), a = 1.03.
 
 usage: python figures/fig2_sound_speed.py [OUT.pdf]
 """
+import csv
 import json
 import os
 import sys
@@ -56,23 +60,42 @@ def load(data=DATA):
                      eT=0.0, eL=0.0, method="cell"))
     d = np.load(os.path.join(data, "bem_speeds_mu3_n16_p1.4.npz"), allow_pickle=True)
     col = {str(c): i for i, c in enumerate(d["cols"])}
-    for r in d["table"]:
-        rows.append(dict(mu=3.0, eps=r[col["eps"]], R=r[col["R"]], cT=r[col["cT"]], cL=r[col["cL"]],
-                         eT=0.0, eL=0.0, method="bem"))
+    bem = {round(float(r[col["eps"]]), 4): dict(mu=3.0, eps=r[col["eps"]], R=r[col["R"]], cT=r[col["cT"]],
+                                               cL=r[col["cL"]], eT=0.0, eL=0.0, method="bem")
+           for r in d["table"]}
+    with open(os.path.join(data, "bem_speed_scan_mu3.csv")) as fh:
+        scan = [{k: (v if k == "lattice" else float(v)) for k, v in r.items()} for r in csv.DictReader(fh)]
+    coarse = {round(r["eps"], 4): r for r in scan if r["lattice"] == "pinned" and r["n"] == 12}
+    for r in scan:
+        if r["lattice"] == "pinned" and r["n"] == 16:
+            bem[round(r["eps"], 4)] = dict(mu=3.0, eps=r["eps"], R=r["R"], cT=r["cT"], cL=r["cL"],
+                                           eT=0.0, eL=0.0, method="bem")
+    for k, c in coarse.items():
+        if k in bem:
+            bem[k]["eT"] = abs(bem[k]["cT"] - c["cT"]); bem[k]["eL"] = abs(bem[k]["cL"] - c["cL"])
+    rows += list(bem.values())
+    for r in scan:
+        if r["lattice"] == "free" and r["kp_converged"] == 1:
+            rows.append(dict(mu=3.0, eps=r["eps"], R=r["R"], cT=r["cT"], cL=r["cL"], eT=0.0, eL=0.0,
+                             method="bem_free"))
     return rows
 
 
-MARK = {"spectral": dict(marker="o", ms=3.6), "cell": dict(marker="s", ms=3.8), "bem": dict(marker="^", ms=4.2)}
+MARK = {"spectral": dict(marker="o", ms=3.6), "cell": dict(marker="s", ms=3.8), "bem": dict(marker="^", ms=4.2),
+        "bem_free": dict(marker="^", ms=4.2)}
 
 
 def make_figure(data=DATA):
     style.use()
     rows = load(data)
-    fig, ax = plt.subplots(figsize=(style.COL1, 2.75))
+    fig, ax = plt.subplots(figsize=(style.COL1, 2.95))
     Rs = np.geomspace(0.028, 0.45, 100)
     ax.axhline(0.5, color=style.THEORY, lw=1.0, zorder=1)
     ax.axhline(np.sqrt(3) / 2, color=style.THEORY, lw=1.0, zorder=1)
     ax.plot(Rs, 0.5 * np.sqrt(3 * Rs / A_CONE), color=style.GREY, lw=0.9, ls=(0, (4, 2)), zorder=1)
+    pin = sorted((r for r in rows if r["method"] == "bem"), key=lambda r: r["R"])
+    for key in ("cT", "cL"):
+        ax.plot([r["R"] for r in pin], [r[key] for r in pin], color=style.C_MU[3.0], lw=0.6, zorder=2)
     for r in rows:
         c = style.C_MU[r["mu"]]
         kw = dict(color=c, mec=c, mew=0.8, mfc=("white" if r["method"] == "bem" else c), ls="none",
@@ -92,10 +115,11 @@ def make_figure(data=DATA):
     h_mu = [Line2D([], [], ls="none", marker="o", ms=3.6, color=style.C_MU[m], label=rf"$\mu_r = {m:g}$")
             for m in (1.3, 1.5, 2.0, 3.0)]
     h_me = [Line2D([], [], ls="none", color="k", mfc="k", label="spectral", **MARK["spectral"]),
-            Line2D([], [], ls="none", color="k", mfc="k", label="real-space cell", **MARK["cell"]),
-            Line2D([], [], ls="none", color="k", mfc="white", mew=0.8, label="boundary element (pinned)", **MARK["bem"])]
-    leg1 = fig.legend(handles=h_mu, loc="outside upper center", ncol=4, columnspacing=1.0, handletextpad=0.1)
-    ax.legend(handles=h_me, loc="lower right", handletextpad=0.2, borderaxespad=0.5)
+            Line2D([], [], ls="none", color="k", mfc="k", label="real space", **MARK["cell"]),
+            Line2D([], [], ls="none", color="k", mfc="k", label="BEM", **MARK["bem"]),
+            Line2D([], [], ls="none", color="k", mfc="white", mew=0.8, label="BEM, pinned", **MARK["bem"])]
+    hs = [h for pair in zip(h_mu, h_me) for h in pair]          # column-major: colour above method
+    fig.legend(handles=hs, loc="outside upper center", ncol=4, columnspacing=1.0, handletextpad=0.1)
     return fig
 
 

@@ -52,7 +52,7 @@ and write a vector PDF next to themselves. Captions, the claim list and the numb
 | Figure | Command | Reads |
 | --- | --- | --- |
 | Fig. 1 | `python figures/fig1_modes.py` | nothing (analytic) |
-| Fig. 2 | `python figures/fig2_sound_speed.py` | `data/dn_phonons_mu1.3.npz`, `dn_phonons_mu1.5.npz`, `dn_phonons_mu2_mapped_n6*.npz`, `hex_bands_analysis_chi{0.5,1}_N24.json`, `hex_bands_chi{0.5,1}_N24.json`, `hex_gamma_chi2.json`, `hex_bands_chi2_N30_gc.json`, `bem_speeds_mu3_n16_p1.4.npz` |
+| Fig. 2 | `python figures/fig2_sound_speed.py` | `data/bem_speed_scan_mu3.csv`, `data/dn_phonons_mu1.3.npz`, `dn_phonons_mu1.5.npz`, `dn_phonons_mu2_mapped_n6*.npz`, `hex_bands_analysis_chi{0.5,1}_N24.json`, `hex_bands_chi{0.5,1}_N24.json`, `hex_gamma_chi2.json`, `hex_bands_chi2_N30_gc.json`, `bem_speeds_mu3_n16_p1.4.npz` |
 | Fig. 3 | `python figures/fig3_bands.py` | `data/hex_bands_chi1_N24.json` |
 | Fig. 4 | `python figures/fig4_optical_modes.py` | the Fig. 2 files and `data/bem_branch_mu3_n16_p1.4.npz` |
 | Fig. 5 | `python figures/fig5_viscous_crossover.py` | `data/toy_model/toy_viscous.csv` |
