@@ -186,12 +186,15 @@ eps = -0.091: R = 0.1616 (n 16, p 1.4) vs 0.1607 (n 20, p 2.0). Upper-branch spe
 | -0.0029 | 0.2451 | 0.4524 | 0.7484 |
 | 0.2044 | 0.3871 | 0.4485 | 0.7717 |
 
-mu_r = 10: the lower (unstable) branch from the onset is followed to eps ~ -0.44 (n 16, p 1.6):
-R first decreases (0.042 at eps -0.14 to 0.030 at -0.26) while the peak sharpens
-(kc zeta_max 0.44 -> 0.96), then grows again towards a saddle node beyond eps ~ -0.44
-(kc zeta_max 2.1 there). The mapped nmax-4 branch misses this (R monotonic).
+mu_r = 10 (`data/bem_branch_mu10_n16_p1.6.npz`): the lower (unstable) branch from the onset is
+followed to eps = -0.442 (n 16, p 1.6). R first decreases (0.042 at eps -0.14 to 0.030 at -0.26)
+while the peak sharpens (kc zeta_max 0.44 -> 0.96), then grows again (R 0.058, kc zeta_max 2.13
+at -0.442) with dEps/ds -> 0, i.e. close to the saddle node. There the tip has become nearly
+conical: its radius of curvature (~0.03 / kc) equals the innermost mesh spacing, and Newton
+stalls. The mapped nmax-4 branch misses this (R monotonic). Going on needs a mesh graded much
+more strongly towards the tip (p >~ 2.5, with transfer of the state between meshes).
 
 ## Next
 
-mu_r = 10 past its saddle node and upper-branch speeds; Bloch (finite q) on the BEM mesh, finite depth (I-4), viscosity (I-5), and the C3v sector for
+mu_r = 10 past its saddle node (tip-graded mesh) and upper-branch speeds; Bloch (finite q) on the BEM mesh, finite depth (I-4), viscosity (I-5), and the C3v sector for
 Theta != 0 (paper II).
