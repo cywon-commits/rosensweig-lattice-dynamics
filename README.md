@@ -42,3 +42,21 @@ pytest
 
 The nonlinear static solver (boundary-integral magnetostatics, Newton-Krylov with
 continuation in eps) and the Bloch eigenproblem around it; see section 4 of the plan.
+
+## Paper figures (branch `paper1-figures`)
+
+All figure scripts import `figures/style.py` (final-size fonts, colours per mu_r, Type 42 fonts)
+and write a vector PDF next to themselves. Captions, the claim list and the number map are in
+`manuscript/figure_captions.md`.
+
+| Figure | Command | Reads |
+| --- | --- | --- |
+| Fig. 1 | `python figures/fig1_modes.py` | nothing (analytic) |
+| Fig. 2 | `python figures/fig2_sound_speed.py` | `data/dn_phonons_mu1.3.npz`, `dn_phonons_mu1.5.npz`, `dn_phonons_mu2_mapped_n6*.npz`, `hex_bands_analysis_chi{0.5,1}_N24.json`, `hex_bands_chi{0.5,1}_N24.json`, `hex_gamma_chi2.json`, `hex_bands_chi2_N30_gc.json`, `bem_speeds_mu3_n16_p1.4.npz` |
+| Fig. 3 | `python figures/fig3_bands.py` | `data/hex_bands_chi1_N24.json` |
+| Fig. 4 | `python figures/fig4_optical_modes.py` | the Fig. 2 files and `data/bem_branch_mu3_n16_p1.4.npz` |
+| Fig. 5 | `python figures/fig5_viscous_crossover.py` | `data/toy_model/toy_viscous.csv` |
+
+The data files on this branch are byte-identical copies from the branches that produce them
+(`claude/loving-albattani-fp5hcu`: `dn_*`, `bem_*`; `static-solver-elasticity`: `hex_*`;
+`toy-model-viscous-crossover`: `toy_model/`), at the same paths.
