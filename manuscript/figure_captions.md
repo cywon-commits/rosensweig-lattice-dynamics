@@ -73,7 +73,7 @@ dotted: Lamb's decay rate 2. Deterministic roots, no error bars; the median dist
 | c_T (stress-free) 0.451-0.502, i.e. 0.90-1.005 of 1/2 | dn_phonons_mu*.npz (cT), hex_bands_analysis_chi{0.5,1}_N24.json, hex_gamma_chi2.json (cT_elastic) | Fig. 2 | C2 "within 10 %" |
 | c_L (stress-free) 0.766-0.867, i.e. 0.885-1.001 of sqrt(3)/2; c_L/c_T 1.665-1.727 | same | Fig. 2 | C2 "within 12 %" |
 | amplitude range k_c R 0.036-0.334 (stress-free), to 0.387 (pinned) | same (R, R1) | Fig. 2 | caption "tenfold" |
-| pinned mu_r = 3 (n = 16), eps -0.1110 ... 0.2044: c_T 0.405-0.452, c_L 0.127, 0.490, 0.596, 0.646, 0.678, 0.703, 0.737, 0.748, 0.772 | bem_speeds_mu3_n16_p1.4.npz, bem_speed_scan_mu3.csv | Fig. 2 | caption, C2 |
+| pinned mu_r = 3 (n = 16), eps -0.1110 ... 0.2044: c_T 0.405-0.457, c_L 0.127, 0.490, 0.596, 0.646, 0.678, 0.703, 0.737, 0.748, 0.769, 0.772 | bem_speeds_mu3_n16_p1.4.npz, bem_speed_scan_mu3.csv | Fig. 2 | caption, C2 |
 | mesh check n = 12 against n = 16 (pinned, eps -0.1077, -0.0995, -0.0029): c_T within 0.0011, c_L within 0.0023 | bem_speed_scan_mu3.csv | Fig. 2 bars | caption |
 | stress-free mu_r = 3 (BEM, n = 12): eps -0.0029: k* 0.891, c_T 0.458, c_L 0.807; eps -0.0746: k* 0.859, c_T 0.391, c_L 0.683 | bem_speed_scan_mu3.csv (lattice = free, kp_converged = 1) | Fig. 2 | not yet in C2 |
 | mu_r = 2, eps = 0: k* 0.957, k_c R 0.162; band slopes 0.468/0.789 (Gamma-M), 0.474/0.780 (Gamma-K); lines 0.489/0.847 | hex_bands_chi1_N24.json, hex_bands_analysis_chi1_N24.json | Fig. 3 | caption |
