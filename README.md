@@ -150,11 +150,48 @@ itself (`pip install -e .[bem]`: scipy, numba):
 Accuracy (exact harmonic traces exp(i G.x +- |G| z), |G| = kc): flat surface 3e-5 at n = 12;
 the mu_r = 2 hexagon at eps = -0.02 (kc zeta_max = 1.1) 8.7e-4 / 3.1e-4 at n = 12 / 16, at
 eps = 0.2 (kc zeta_max = 2.8) 3.9e-3 / 1.4e-3, i.e. about O(h^3.5). Assembly takes 10-20 s
-for N <= 3072. Next: magnetostatic transmission and traction on the mesh, static hexagons
-validated against the mapped DN at mu_r = 2, then mu_r = 3, 10.
+for N <= 3072.
+
+Statics and long-wave phonons on the mesh (`bem.static`, `scripts/bem_hexagons.py`):
+magnetostatic transmission [mu G(zeta) + G(-zeta)] xi = (H_i - H_o) G(-zeta) zeta, traction
+f = (mu - 1)/2 (mu H_n^2 + H_t^2), surface tension as the L2 projection of the P2 weak form,
+C6v-reduced collocation, Newton-Krylov (finite-difference JVP, shape-derivative or
+finite-difference Jacobian preconditioner) and pseudo-arclength continuation in eps at kp = kc.
+Speeds from the long-wave elasticity of the relaxed lattice:
+m c_T^2 = E_sh''/4 - kp E'/4, m c_L^2 = (kp^2 E'' + E_sh'')/4 - kp E'/2 (E energy per area
+vs kp, E_sh under pure shear diag(1+e, 1-e), C2v-relaxed; m translation mass).
+
+The surface tension must be the weak (Galerkin) form: patch-fit second-derivative stencils are
+O(h^3) on smooth surfaces but saturate at the grid scale (largest eigenvalue ~10x below
+(pi/h)^2 at the tip spacing), so tip-localised grid modes are under-stabilised against the
+magnetic traction. With that stencil the mu_r = 3 continuation stalled near eps = -0.09 and the
+shear stiffness came out negative; with the weak form both are regular.
+
+mu_r = 2 (validation against the mapped DN): R = 0.12857 / 0.12826 / 0.12820 at n = 8 / 12 / 16
+(eps = -0.02; mapped 0.1282) and 0.31915 / 0.31887 / 0.31882 (eps = 0.2; mapped 0.3190).
+Speeds (n = 12 / 16): eps = -0.02, c_T 0.4703 / 0.4701, c_L 0.7593 / 0.7595;
+eps = 0.2, c_T 0.4576 / 0.4588, c_L 0.7946 / 0.7957. The spectral Bloch speeds at q = 0.01
+(nmax 6 / 7: c_T 0.4690 / 0.4693, c_L 0.7541 / 0.7577 at eps = -0.02; 0.4568 / 0.4573,
+0.7879 / 0.7890 at eps = 0.2) are still moving with nmax, towards the BEM values; the residual
+difference in c_L (~0.8 % at eps = 0.2) is within the Bloch truncation error at these heights.
+
+mu_r = 3 (`data/bem_branch_mu3_n16_p1.4.npz`, `data/bem_speeds_mu3_n16_p1.4.npz`): one
+saddle node at eps_sn = -0.1122, R_sn = 0.114 (mapped nmax 4 / 6: -0.129 / -0.124); the upper
+branch continues without further folds to eps = 0.21 (R 0.393, kc zeta_max 3.9). Mesh check at
+eps = -0.091: R = 0.1616 (n 16, p 1.4) vs 0.1607 (n 20, p 2.0). Upper-branch speeds:
+
+| eps | R | c_T | c_L |
+|---|---|---|---|
+| -0.0995 | 0.1489 | 0.4175 | 0.5962 |
+| -0.0029 | 0.2451 | 0.4524 | 0.7484 |
+| 0.2044 | 0.3871 | 0.4485 | 0.7717 |
+
+mu_r = 10: the lower (unstable) branch from the onset is followed to eps ~ -0.44 (n 16, p 1.6):
+R first decreases (0.042 at eps -0.14 to 0.030 at -0.26) while the peak sharpens
+(kc zeta_max 0.44 -> 0.96), then grows again towards a saddle node beyond eps ~ -0.44
+(kc zeta_max 2.1 there). The mapped nmax-4 branch misses this (R monotonic).
 
 ## Next
 
-Finish the BEM path (magnetostatics, statics, phonons) for mu_r = 3, 10 (the spectral solver stalls there, see above), Newton-Krylov
-in place of the dense Newton, finite depth (I-4), viscosity (I-5), and the C3v sector for
+mu_r = 10 past its saddle node and upper-branch speeds; Bloch (finite q) on the BEM mesh, finite depth (I-4), viscosity (I-5), and the C3v sector for
 Theta != 0 (paper II).
