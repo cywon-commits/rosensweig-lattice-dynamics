@@ -70,14 +70,14 @@ def make_figure(data=DATA):
         if re > 1e-9:
             b.plot(Q, re, **kw)
     a.set_xscale("log"); a.set_yscale("log")
-    a.set_xlim(0.05, 12); a.set_ylim(1e-3, 4)
+    a.set_xlim(0.05, 12); a.set_ylim(1e-3, 8)
     b.set_ylim(0, 12)
     a.set_ylabel(r"Decay rate $-\mathrm{Im}\,\Omega$")
     b.set_ylabel(r"Frequency $\mathrm{Re}\,\Omega$")
     b.set_xlabel(r"Scaled wave number $Q = c\,q/(\nu k_c^2)$")
     a.text(0.075, 0.0135, r"diffusion, $Q^2/2$", fontsize=7, color=style.GREY, rotation=47,
            rotation_mode="anchor")
-    a.text(0.062, 2.3, "Lamb limit, 2", fontsize=7, color=style.GREY, va="bottom")
+    a.text(0.062, 2.7, "Lamb limit, 2", fontsize=7, color=style.GREY, va="bottom")
     a.text(Qc * 1.08, 0.0014, r"$Q_c = 0.763$", fontsize=7, va="bottom")
     b.text(2.1, 4.6, r"inviscid, $\Omega = Q$", fontsize=7, color=style.GREY, ha="right")
     from matplotlib.lines import Line2D
