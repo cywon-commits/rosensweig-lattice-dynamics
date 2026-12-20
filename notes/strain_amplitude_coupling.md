@@ -60,23 +60,49 @@ above the fold (the conservative counterpart of the longitudinal phase instabili
 The earlier pinned-lattice result (eps = 0.02 at kp = k_c: c_T^2 and c_L^2 both lowered by 0.46
 of the leading-order c_T^2) is the E2 term of (*).
 
-## Ferrofluid [leading-order derivation; numerical test = N1]
+## Ferrofluid
 
-The magnetic cubic vertex scales as k^2 in a deep layer (no other length), Gamma(k) = Gamma_1 k^2
-with Gamma_1 = 6 beta (1 + eps) (from omega_B1^2 = (3/2) Gamma k R = 9 beta (1 + eps) k^2 R).
-With f = 3 L R^2 - Gamma(k) R^3 + ..., the coupling constant is d^2 f / dR dk = 6 L' R - 3 Gamma' R^2.
-On the stress-free lattice L' = Gamma' R / 3, so the coupling does not vanish:
-d^2 f / dR dk = -Gamma' R^2. The singular part of the longitudinal speed is
+General form (any energy per area f(R, k) of the hexagon at lattice wave number k, phase inertia m,
+breathing-mode stiffness d^2 f/dR^2 = 6 w_A^2 / k at leading order):
 
-    c_L^2 = (regular) - Gamma_1^2 k^4 R^2 / (18 w_A^2) = (regular) - 2 beta^2 (1 + eps)^2 k^4 R^2 / w_A^2
+    c_L^2 = (regular) - k^3 (d^2 f/dR dk)^2 / (24 m w_A^2),      c_T^2 regular at the saddle node.
+
+Equivalently, with the static response of the amplitude to the lattice constant at fixed field,
+c_L^2 = (frozen) - (w_A^2 / 2) (d ln R / dk)^2, and on the stress-free lattice
+m (c_L^2 - c_T^2) = (k^2 / 4) e''(k) with e(k) the energy per area minimised over the amplitudes.
+
+The coupling constant d^2 f/dR dk = 6 L' R - 3 Gamma' R^2 + 4 G' R^3 contains the k-derivatives of
+the cubic coefficient Gamma(k) (magnetic vertex, proportional to k^2; Gamma = 6 beta (1 + eps) k^2,
+from omega_B1^2 = (3/2) Gamma k R = 9 beta (1 + eps) k_c^2 R at k = k_c) and of the quartic
+coefficient G(k). At the saddle node R_sn = 3 Gamma / 8 G the two are of the same order, so the
+cubic vertex alone does not give the coupling.
+
+Numerical test in the full model [numerically checked], mu_r = 1.5 (DN series, nmax 5; nine
+stress-free states with eps - eps_sn from 3e-6 to 5e-3; data on the branch bem-speed-scan,
+`data/dn_phonons_mu1.5*.npz`): a fit c^2 = a + a_1 R - b / w_A^2 to the seven states nearest the
+fold gives
+
+- longitudinal: b = 6.5e-6, largest residual 2.4e-4 (c_L / c_T falls from 1.717 to 1.706 at
+  eps - eps_sn = 3e-6);
+- transverse: b = -8e-8, i.e. zero within the accuracy (86 times smaller).
+
+So the symmetry selection (only c_L is singular) holds in the full ferrofluid model. The strength
+b is 4 % of the estimate with the cubic vertex alone, 2 beta^2 (1 + eps)^2 k^4 R^2: the
+k-dependence of the quartic coefficient cancels most of it at mu_r = 1.5. A closed form of b needs
+G(k) off k_c, which is not derived here.
+
+mu_r = 3 (BEM): on the lattice pinned at k_c (L'(k_c) = -2 eps = 0.22 near the fold, large coupling)
+c_L falls from 0.75 to 0.13 while c_T changes by 10 %. On the stress-free lattice both speeds fall
+towards the fold (c_T 0.460 -> 0.391 -> 0.297, c_L 0.809 -> 0.683 -> 0.509 at eps = -0.003, -0.075,
+-0.100) with c_L / c_T = 1.71-1.76: there the profile is far from one-mode (k zeta_max = 1.8 at
+k R = 0.12), and the one-mode formula is not a quantitative guide.
 
 Consequences, as dependences:
 - only c_L is singular at the saddle node; c_T is regular there (symmetry);
-- the width of the softening window grows with the cubic vertex, i.e. with beta and with the
-  depth |eps_sn| of the subcritical range (Gamma R_sn ~ 8 |eps_sn|): negligible for mu_r <= 1.5,
-  visible for mu_r = 2, wide for mu_r = 3;
-- c_L^2 reaches zero slightly above the fold (R - R_sn of order |eps_sn| R_sn), so the last piece
-  of the upper branch is unstable to long-wave compression.
-
-Not included: the O(kR) correction to the phase inertia from the first-order Dirichlet-Neumann
-vertex and the regular O(R) terms; they do not change the 1/w_A^2 term.
+- the softening window widens with the depth |eps_sn| of the subcritical range: eps - eps_sn of
+  order 1e-5 at mu_r = 1.5, of order 1e-2 at mu_r = 3 (pinned lattice);
+- on a pinned lattice c_L^2 can pass through zero above the fold (toy model, kp = 1.02): a
+  long-wave compression instability, the conservative counterpart of the longitudinal phase
+  instability of hexagons (Lauzeral, Metens, Walgraef 1993; Sushchik, Tsimring 1994; Echebarria,
+  Perez-Garcia 1998). Whether the ferrofluid branch has such an interval is not established:
+  BEM gives c_L^2 = 0.016 > 0 at the last computed state.
