@@ -98,6 +98,11 @@ slope of c_T^2 is 0.6 % of that. The coefficient is 0.3 of the cubic-vertex-only
 (d^2 f/dR dk = 6 L' R - 3 Gamma' R^2). The fit reaches c_L^2 = 0 at w_A^2 = 0.0044, above the fold;
 no state was computed there.
 
+mu_r = 2 on the stress-free lattice (mapped DN, nmax 5, `data/dn_free_speeds_mu2_n5.jsonl`): eight
+states from eps = -0.0258 to -0.0308 (the family ends before -0.0309), w_A^2 = 0.065 ... 0.0065:
+c_T = 0.4595-0.4627 (0.7 %), c_L = 0.763 ... 0.712; c_L^2 = a + a_1 R - b / w_A^2 with b = 5.8e-4
+(residual 1.2e-3), 4.4 times smaller than on the pinned lattice; for c_T^2, b = -1.4e-5.
+
 mu_r = 3 (BEM): on the lattice pinned at k_c (L'(k_c) = -2 eps = 0.22 near the fold, large coupling)
 c_L falls from 0.75 to 0.13 while c_T changes by 10 %. On the stress-free lattice both speeds fall
 towards the fold (c_T 0.460 -> 0.391 -> 0.297, c_L 0.809 -> 0.683 -> 0.509 at eps = -0.003, -0.075,
