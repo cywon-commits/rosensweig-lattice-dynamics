@@ -7,7 +7,7 @@ elasticity (rosensweig_ld.bem.static.long_wave_speeds).  One JSON line per state
 OUT as soon as it is done.
 --n/--p   evaluate on another mesh: the stored surface is interpolated (periodic images, cubic)
           onto the new mesh and re-converged there (resolution check).
---free    relax the lattice wavenumber first (stress_free_kp) and report the speeds at kp*.
+--free    relax the lattice wavenumber first (stress_free_kp, from --kp0) and report the speeds at kp*.
 """
 import argparse
 import json
@@ -42,6 +42,7 @@ def main():
     ap.add_argument("--n", type=int, default=None)
     ap.add_argument("--p", type=float, default=None)
     ap.add_argument("--free", action="store_true")
+    ap.add_argument("--kp0", type=float, default=1.0, help="start of the kp relaxation (--free)")
     a = ap.parse_args()
     d = np.load(a.branch, allow_pickle=True)
     mu, n0, p0 = float(d["mu"]), int(d["n"]), float(d["p"])
@@ -61,7 +62,7 @@ def main():
         try:
             kp = 1.0
             if a.free:
-                kp, yy, _ = stress_free_kp(mk(mesh), u, kp0=1.0)
+                kp, yy, _ = stress_free_kp(mk(mesh), u, kp0=a.kp0)
                 u, lam = yy[:-1], yy[-1]
             r = long_wave_speeds(mk, mesh, u, kp, lam=lam)
             c2T = (r["d2E_shear"] / 4 - kp * r["dE"] / 4) / r["m"]
