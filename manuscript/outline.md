@@ -27,7 +27,8 @@ Sec. VII; N1-N4 are run before W3.
 | C2b | Nonlinear hexagons: c_T within 10 %, c_L within 12 % of C2a on the stress-free lattice, mu_r = 1.3-2 from the saddle node to eps = 0.2, mu_r = 3 at eps = 0 | numerically checked | three solvers; cross-check 0.3-1 % | Sec. V, Fig. 2, Table I |
 | C3 | Band layout of the nonlinear crystal as predicted; acoustic slopes | numerically checked | one solver, mu_r = 1.5, 2, 3 at eps = 0 | Sec. V, Fig. 3 |
 | C4 | Subcritical branches; A1 softens towards the saddle node; B1 follows 9 beta (1 + eps) g k_c^2 R only at small amplitude | numerically checked | two solvers for B1; A1 exponent 1/2 toy model only | Sec. VI, Fig. 4 |
-| C5 | Longitudinal sound softens towards the saddle node (mu_r = 3: c_L 0.75 -> 0.13, c_T changes 10 %) | numerically checked, single method | BEM only, one mu_r, mesh-checked at 3 states; mechanism (A1 coupling) not derived | Sec. VI, Fig. 2; wording "indicate" |
+| C5a | Dilation couples linearly to the breathing mode A1 and shear to the amplitude doublet E2 (C6v); eliminating A1 lowers only the longitudinal stiffness, by a term proportional to 1/omega_A1^2 that diverges at the saddle node | proved (one-mode); numerically checked | toy model on pinned lattices: c_T^2 to 2e-4, c_L^2 to 3e-3 (1e-2 at the two states nearest the fold); full model mu_r = 1.5: 1/omega_A1^2 term in c_L^2, absent in c_T^2 (86 times smaller) | Sec. VI, Eqs.; Fig. 6 (appendix) |
+| C5b | Size of the softening window grows with the depth of the subcritical range: eps - eps_sn ~ 1e-5 at mu_r = 1.5; at mu_r = 3 on the lattice pinned at k_c c_L falls 0.75 -> 0.13 with c_T within 10 %; on the stress-free lattice at mu_r = 3 both speeds fall by about 35 % between eps = -0.003 and -0.100 with c_L/c_T = 1.71-1.76 | numerically checked | mu_r = 1.5: DN series, nmax 4/5 agree to 1e-4; mu_r = 3: BEM only, n = 12/16 agree to 0.3 %; mu_r = 2 run not finished | Sec. VI, Fig. 2; verb "find" for mu_r = 1.5 and 3 separately, no general law claimed |
 | C6 | Inertia is phase inertia; a particle picture would give c ~ R^(1/2); fluid speed/pattern speed = sqrt(3) k_c R | proved (leading order) | toy model to 2e-3 | Sec. III, dashed line in Fig. 2 |
 | C7 | Viscous phonons obey one universal equation; diffusion D = c^2/(2 nu k_c^2) for Q -> 0; crossover Q_c = 0.7625; Lamb damping for Q -> inf | proved within the reduction (flat-layer impedance, leading order) | toy model, 82 roots; not checked on nonlinear states | Sec. VII, Fig. 5 |
 | C8 | Overdamped limit reproduces D_par = 3 D_perp of dissipative hexagons | proved | toy model to 3e-4; literature value | Sec. VII (one paragraph) |
@@ -55,10 +56,11 @@ Review Fluids. Companion to Paper II (wave crystal and Theta topology), readable
 | Fig. 3 | Six pattern bands, acoustic slopes | C3 | main (done) |
 | Fig. 4 | Subcritical branches, A1 softening, range of the B1 formula | C4 | main (done) |
 | Fig. 5 | Universal viscous crossover | C7 | main (done) |
-| Fig. 6 (new) | Leading-order check: mu, lambda, m and c of the toy model against amplitude; phase diffusion | C2a, C8 | Appendix B (data exist) |
-| Fig. 7 (new) | Ridge crystal: linear branch across, q^2 branch along | C10 | Appendix D (needs a q scan) |
+| Fig. 6 (drawn, proposed change) | A soft breathing mode softens only the longitudinal sound: toy model on pinned lattices against the strain-amplitude formula | C5a | Appendix B |
+| Fig. 7 (drawn) | Ridge crystal: omega = c q across, omega ~ q^2 along | C10 | Appendix D |
 | Table I | Representative numbers: per mu_r the saddle node, k*, k_c R range, c_T, c_L, solver | C2b, C4 | main |
 | Table II | Symmetry -> consequence | C1 | Sec. II |
+| Table III (proposed) | Leading-order check of the toy model: mu, lambda, m, c_T, c_L/c_T, D_perp, D_par/D_perp at three amplitudes (replaces the earlier Fig. 6 plan: nine numbers read better as a table) | C2a, C8 | Appendix B |
 
 ## W2. Section outline (one key sentence each)
 
@@ -75,8 +77,9 @@ IV. Methods. Three independent static solvers and the Bloch linearisation; chain
 V. Nonlinear crystal. The speeds stay near the leading-order values (Fig. 2, Table I) and the bands
 have the predicted layout (Fig. 3).
 VI. Optical modes and the saddle node. Hexagons are subcritical; A1 softens at the saddle node,
-B1 follows the cubic coefficient at small amplitude (Fig. 4); the longitudinal speed softens with
-A1 (Fig. 2).
+B1 follows the cubic coefficient at small amplitude (Fig. 4). Symmetry allows a linear coupling of
+dilation to A1 and of shear to E2 only, so the soft A1 mode takes the longitudinal speed with it
+and leaves the transverse one (formula; Fig. 2, Fig. 6).
 VII. Viscous damping. Replacing the inertia by the flat-layer impedance gives one universal equation
 with a crossover at Q_c (Fig. 5); the overdamped limit is the known phase diffusion.
 VIII. Discussion. Measurable predictions (speed about 6 cm/s independent of field in a deep layer;
@@ -86,20 +89,33 @@ IX. Conclusion.
 Appendices. A: cubic vertex for finite mu_r and the conductor limit. B: toy-model checks. C:
 numerical details and convergence. D: ridge patterns.
 
-## New calculations to report before use
+## New calculations (run 2026-12-20; none is in the manuscript text yet)
 
-| # | Calculation | Needed for | Cost |
+| # | Calculation | Result | Status |
 |---|---|---|---|
-| N1 | Speeds of mu_r = 2 (spectral, pinned and stress-free) closer to the saddle node | whether C5 holds beyond mu_r = 3 | minutes to tens of minutes |
-| N2 | Stress-free mu_r = 3: converge the eps = -0.0995 state; resolve c_L 0.807 (BEM n = 12) against 0.766 (cell solver) | Table I, Fig. 2 | about 1 h |
-| N3 | Analytic: relaxed bulk modulus B - g^2/kappa(A1) near the saddle node | mechanism sentence for C5 | analytic |
-| N4 | Toy-model scan for Fig. 6 and ridge q scan for Fig. 7 | appendix figures | minutes |
-| N5 | Finite depth (C11) | only if kept as more than one sentence | hours |
+| N1 | Speeds closer to the saddle node, spectral solvers | mu_r = 1.5 (series, nmax 5, five states with eps - eps_sn = 3e-6 ... 4e-4): c_T/c_T0 = 0.9916-0.9903 (no feature); c_L/c_T = 1.7062, 1.7156, 1.7166, 1.7168, 1.7164, i.e. c_L softens only within 3e-5 of the fold; fit c_L^2 = a + a_1 R - b/omega_A1^2 over seven states: b = 6.5e-6, residual 2.4e-4; same fit for c_T^2: b = -8e-8. mu_r = 2 (mapped, nmax 6, four states): not finished after 65 min CPU (stress-free search at eps = -0.0288 slow near the fold) | mu_r = 1.5 done (data: branch bem-speed-scan); mu_r = 2 open |
+| N2 | Stress-free mu_r = 3 (BEM) | eps = -0.0995 converged (n = 12): k* = 0.816, k_c R = 0.148, c_T = 0.297, c_L = 0.509. eps = -0.003 at n = 16: k* = 0.8916, c_T = 0.4597, c_L = 0.8088 (n = 12: 0.4582, 0.8067). The cell solver's c_L = 0.766 (chi = 2, N = 24) is the under-resolved one: its own Goldstone eigenvalue is -0.031 instead of 0 | done; Table I takes the BEM values for mu_r = 3; the mu_r = 3 panel of Fig. 3 needs a remark or a finer cell-solver run |
+| N3 | Mechanism of the softening | Symmetry rule and one-mode formula c_L^2 = (regular) - k^3 (d^2f/dR dk)^2/(24 m omega_A1^2); toy model: c_T^2 to 2e-4, c_L^2 to 3e-3; in the ferrofluid the coupling constant is not the cubic vertex alone (measured b is 4 % of that estimate at mu_r = 1.5) | done (PR #8, notes/strain_amplitude_coupling.md) |
+| N4 | Appendix figures | Fig. 6 redrawn as the test of N3 (proposed); Fig. 7 from a 25-point q scan (across: omega^2/(k_p q^2) = 0.9997 at q = 0.002, 0.90 at q = 0.25; along: omega^2 = q^4/4k_p to 3e-3 up to q = 0.5) | done (PR #4, PR #6) |
+| N5 | Finite depth (C11) | not run | only if kept as more than one sentence |
+
+Open after these runs: (i) mu_r = 2 near the fold; (ii) a closed form of the coupling constant
+needs the quartic coefficient G(k) off k_c; (iii) the stress-free mu_r = 3 softening of both
+speeds is described, not explained (profile far from one-mode); (iv) whether the ferrofluid branch
+has an interval with c_L^2 < 0 above the fold.
 
 ## References: status
 
-Verified by DOI in this project: Friedrichs & Engel 2001; Gailitis 1977 (bibliographic only);
-Zubarev & Zubareva 2001. arXiv seen: Echebarria & Perez-Garcia 1998; Hoyle 2000; Goldman et al.
-2003; Falcon group 2009; Reimann et al. 2005; Groves & Horn 2018. Unverified: Cowley & Rosensweig
-1967; Craig & Sulem 1993; Zakharov 1968; Lamb (viscous waves); Kuznetsov & Spektor 1976;
-Newell-Whitehead/Segel 1969.
+Verified by DOI (Crossref record matches title, first author, year): Cowley & Rosensweig 1967
+(10.1017/S0022112067001697); Gailitis 1977 (10.1017/S0022112077000731); Friedrichs & Engel 2001
+(10.1103/PhysRevE.64.021406); Zubarev & Zubareva 2001 (10.1134/1.1387535); Craig & Sulem 1993
+(10.1006/jcph.1993.1164); Zakharov 1968 (10.1007/BF00913182); Newell & Whitehead 1969
+(10.1017/S0022112069000176); Segel 1969 (10.1017/S0022112069000127); Lauzeral, Metens & Walgraef
+1993 (10.1209/0295-5075/24/9/002); Sushchik & Tsimring 1994 (10.1016/0167-2789(94)90028-0);
+Echebarria & Perez-Garcia 1998 (10.1209/epl/i1998-00315-2); Lange, Reimann & Richter 2000
+(10.1103/PhysRevE.61.5528); Richter & Barashenkov 2005 (10.1103/PhysRevLett.94.184503);
+Gollwitzer et al. 2007 (10.1017/S0022112006003466); Bohlius, Pleiner & Brand 2011
+(10.1143/PTP.125.1). Bibliographic match only; none of these was re-read in full for this list,
+and retraction status was not checked. arXiv seen earlier: Hoyle 2000; Goldman et al. 2003;
+Falcon group 2009; Reimann et al. 2005; Groves & Horn 2018. Unverified: Kuznetsov & Spektor 1976
+(no DOI found); Lamb, Hydrodynamics (book, viscous waves).

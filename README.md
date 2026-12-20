@@ -56,6 +56,8 @@ and write a vector PDF next to themselves. Captions, the claim list and the numb
 | Fig. 3 | `python figures/fig3_bands.py` | `data/hex_bands_chi1_N24.json` |
 | Fig. 4 | `python figures/fig4_optical_modes.py` | the Fig. 2 files and `data/bem_branch_mu3_n16_p1.4.npz` |
 | Fig. 5 | `python figures/fig5_viscous_crossover.py` | `data/toy_model/toy_viscous.csv` |
+| Fig. 6 (appendix) | `python figures/fig6_fold_softening.py` | `data/toy_model/fold_softening.csv` |
+| Fig. 7 (appendix) | `python figures/fig7_ridge_dispersion.py` | `data/toy_ridge/ridge_dispersion.csv` |
 
 The data files on this branch are byte-identical copies from the branches that produce them
 (`claude/loving-albattani-fp5hcu`: `dn_*`, `bem_*`; `static-solver-elasticity`: `hex_*`;
