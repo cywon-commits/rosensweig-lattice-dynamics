@@ -1,25 +1,22 @@
 # Paper I: W1 (story) and W2 (figures, section outline)
 
-Draft of 2026-12-20, awaiting confirmation. Writing guide: W1-W8; the body (W3) is not written
-before this file is confirmed. Units and symbols as in `figure_captions.md`.
+W1 and W2 confirmed by the author on 2026-12-20 (key sentence, journal, Sec. VII in the main
+text, N1-N4 first). Writing guide: W1-W8. Units and symbols as in `figure_captions.md`.
 
-## W1. Key sentence (candidates)
+## W1. Key sentence (confirmed 2026-12-20)
 
-K1 (recommended). We show that the acoustic phonons of the Rosensweig spike crystal are phase
-modes whose stiffness and inertia both scale with the squared pattern amplitude, so that at
-leading order the sound speeds, c_T = (1/2)(g sigma/rho)^(1/4) and c_L = sqrt(3) c_T, are fixed by
-the flat-surface spectrum and do not depend on field, permeability, or amplitude; nonlinear
-calculations find them within about 10 % of these values except near the saddle node, where the
-longitudinal mode softens.
+We show that the acoustic phonons of the Rosensweig spike crystal are phase modes whose stiffness
+and inertia both scale with the squared pattern amplitude, so that the sound speeds are fixed by
+the flat-surface spectrum alone. Nonlinear calculations find them within about 10% of these
+values over a tenfold range of amplitude, away from the saddle node.
 
-K2 (broader). K1 plus: viscosity turns these phonons diffusive below a universal scaled wave
-number, Q_c = 0.7625.
+Sentence 1 is proved at leading order (verb "show"); sentence 2 is numerically checked (verb
+"find"). The softening near the saddle node is not part of the key sentence; it is treated in
+Sec. VI with the verb its evidence allows (see N1-N3). Rejected: K2 (viscosity in the key
+sentence), K3 (symmetry first).
 
-K3 (symmetry first). The spike lattice is a two-dimensional crystal with two acoustic and four
-optical pattern branches classified by C6v; the acoustic speeds are those of K1.
-
-Verbs: "show/derive" only for the leading-order statements (proved); "find" for the nonlinear
-numbers (numerically checked, several solvers); "indicate" for the softening (one solver, one mu_r).
+Confirmed with it: Physical Review E, Regular Article; viscous damping stays in the main text as
+Sec. VII; N1-N4 are run before W3.
 
 ## W1. Claims, grades, robustness, place
 
