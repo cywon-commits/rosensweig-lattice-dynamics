@@ -66,6 +66,21 @@ plane wave (hexagon, k_c R = 0.033), 82 roots. Dashed: diffusion Q^2/2 and the i
 dotted: Lamb's decay rate 2. Deterministic roots, no error bars; the median distance to the line is
 4e-5.
 
+**Fig. 6** (`fig6_fold_softening.pdf`, single column, appendix; proposed 2026-12-20). A soft breathing
+mode softens only the longitudinal sound. Squared speeds omega^2/q^2 of the conserved toy model on
+hexagonal lattices pinned at k_p = 1.01 (filled) and 1.02 (open), against the field above the
+saddle node. Symbols: Bloch eigenvalues at q = 0.002. Lines: Eq. (strain-amplitude formula), no
+adjusted parameter. The transverse speed stays finite; the longitudinal one falls and, at
+k_p = 1.02, becomes imaginary below eps - eps_sn = 1.2e-4 (long-wave compression instability).
+Deterministic eigenvalues, no error bars; largest distance to the line 0.03 (closest point to the fold).
+
+**Fig. 7** (`fig7_ridge_dispersion.pdf`, single column, appendix). The ridge crystal is a
+two-dimensional smectic: its phase mode is acoustic across the ridges and bends along them.
+Symbols: Bloch eigenvalues of the stress-free ridge state of the conserved toy model (eps = 0.02,
+k_p = 1.020, k_p R = 0.119). Lines: omega^2 = k_p q^2 and omega^2 = q^4/(4 k_p), no adjusted
+parameter. Along the ridges, values with omega^2 < 1e-10 are not drawn (below the accuracy of the
+eigenvalue).
+
 ## Number map (figure - file - text)
 
 | Value | Data file / script | Figure | Text |
