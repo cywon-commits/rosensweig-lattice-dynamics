@@ -91,6 +91,13 @@ b is 4 % of the estimate with the cubic vertex alone, 2 beta^2 (1 + eps)^2 k^4 R
 k-dependence of the quartic coefficient cancels most of it at mu_r = 1.5. A closed form of b needs
 G(k) off k_c, which is not derived here.
 
+mu_r = 2 (mapped DN, nmax 5, lattice pinned at k_c; `data/dn_pinned_speeds_mu2.jsonl` on the branch
+bem-speed-scan): four states with w_A^2 = 0.048 ... 0.0064 give c_L = 0.727, 0.708, 0.667, 0.425 and
+c_T = 0.468-0.471; c_L^2 = 0.585 - 2.58e-3 / w_A^2 (largest residual 2.8e-3; nmax 4: 2.83e-3), and the
+slope of c_T^2 is 0.6 % of that. The coefficient is 0.3 of the cubic-vertex-only estimate
+(d^2 f/dR dk = 6 L' R - 3 Gamma' R^2). The fit reaches c_L^2 = 0 at w_A^2 = 0.0044, above the fold;
+no state was computed there.
+
 mu_r = 3 (BEM): on the lattice pinned at k_c (L'(k_c) = -2 eps = 0.22 near the fold, large coupling)
 c_L falls from 0.75 to 0.13 while c_T changes by 10 %. On the stress-free lattice both speeds fall
 towards the fold (c_T 0.460 -> 0.391 -> 0.297, c_L 0.809 -> 0.683 -> 0.509 at eps = -0.003, -0.075,
