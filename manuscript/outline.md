@@ -18,6 +18,10 @@ sentence), K3 (symmetry first).
 Confirmed with it: Physical Review E, Regular Article; viscous damping stays in the main text as
 Sec. VII; N1-N4 are run before W3.
 
+Status 2026-12-21: stage W3 drafted in `manuscript/main.tex` (Secs. II-VII, Tables I-II); the three
+proposals (C5 split, Fig. 6 as the test of the strain-amplitude formula with Table III for the
+leading-order check, Fig. 2 extended with panel (b)) are confirmed. See `manuscript/CHANGES.md`.
+
 ## W1. Claims, grades, robustness, place
 
 | # | Claim | Grade | Robustness | Place |
@@ -56,11 +60,11 @@ Review Fluids. Companion to Paper II (wave crystal and Theta topology), readable
 | Fig. 3 | Six pattern bands, acoustic slopes | C3 | main (done) |
 | Fig. 4 | Subcritical branches, A1 softening, range of the B1 formula | C4 | main (done) |
 | Fig. 5 | Universal viscous crossover | C7 | main (done) |
-| Fig. 6 (drawn, proposed change) | A soft breathing mode softens only the longitudinal sound: toy model on pinned lattices against the strain-amplitude formula | C5a | Appendix B |
+| Fig. 6 (drawn) | A soft breathing mode softens only the longitudinal sound: toy model on pinned lattices against the strain-amplitude formula | C5a | Appendix B |
 | Fig. 7 (drawn) | Ridge crystal: omega = c q across, omega ~ q^2 along | C10 | Appendix D |
 | Table I | Representative numbers: per mu_r the saddle node, k*, k_c R range, c_T, c_L, solver | C2b, C4 | main |
 | Table II | Symmetry -> consequence | C1 | Sec. II |
-| Table III (proposed) | Leading-order check of the toy model: mu, lambda, m, c_T, c_L/c_T, D_perp, D_par/D_perp at three amplitudes (replaces the earlier Fig. 6 plan: nine numbers read better as a table) | C2a, C8 | Appendix B |
+| Table III | Leading-order check of the toy model: mu, lambda, m, c_T, c_L/c_T, D_perp, D_par/D_perp at three amplitudes (replaces the earlier Fig. 6 plan: nine numbers read better as a table) | C2a, C8 | Appendix B |
 
 ## W2. Section outline (one key sentence each)
 

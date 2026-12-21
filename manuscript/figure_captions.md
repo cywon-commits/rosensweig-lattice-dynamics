@@ -28,17 +28,18 @@ amplitudes: A1 and E2 change their moduli, E1 and B1 their phases. E1 is a rigid
 continues into the two acoustic phonons. Leading-order shapes; each map is normalized to its
 maximum, white is zero.
 
-**Fig. 2** (`fig2_sound_speed.pdf`, single column). Away from the saddle node the sound speeds
-stay close to the leading-order values c_T = 1/2 and c_L = sqrt(3)/2 (solid lines) while the
-pattern amplitude varies tenfold; towards the saddle node the longitudinal speed softens. Symbols:
-nonlinear static hexagons for mu_r = 1.3-3 (colors) between the saddle node and eps = 0.2. Circles:
-spectral Dirichlet-Neumann solver; squares: real-space cell solver at eps = 0; filled triangles:
-boundary elements (BEM); all on the stress-free lattice. Open triangles, joined by a line: BEM on a
-lattice pinned at k_c, from eps = 0.20 down to 0.001 above the saddle node of mu_r = 3
-(eps_sn = -0.112), where c_L falls to 0.13 while c_T changes by 10 %. Bars: change between the two
-highest resolutions (circles, three of the open triangles) or difference between elasticity and
-band slope (squares); where invisible they are smaller than the symbols. Dashed: transverse speed if
-every cone carried its own material mass, (1/2) sqrt(3 k_c R/a) with a = 1.03.
+**Fig. 2** (`fig2_sound_speed.pdf`, single column, two panels; revised 2026-12-21). (a) Away from
+the saddle node the sound speeds stay close to the leading-order values c_T = 1/2 and
+c_L = sqrt(3)/2 (solid lines) while the pattern amplitude varies nearly tenfold; towards the saddle
+node the longitudinal speed softens. Symbols: nonlinear static hexagons for mu_r = 1.3-3 (colors)
+between the saddle node and eps = 0.2. Circles: spectral solver; squares: collocation cell solver
+at eps = 0; triangles: boundary elements. Filled: stress-free lattice; open, joined by a line:
+lattice pinned at k_c. Bars: change between the two highest resolutions, or difference between
+elasticity and band slope (squares); the mu_r = 2 states with k_c R < 0.12 and the stress-free
+mu_r = 3 states have no bars. Dashed: transverse speed if every spike carried its own material
+mass. (b) Squared speeds for mu_r = 2 near the saddle node against 1/omega_A1^2; lines:
+least-squares straight lines. The longitudinal speed follows the strain-amplitude formula; the
+transverse speed does not depend on omega_A1. The text in `main.tex` is the current version.
 
 **Fig. 3** (`fig3_bands.pdf`, single column). Six pattern bands lie below omega = 0.61: two acoustic
 branches that leave Gamma with the slopes c_T and c_L (black lines, leading order at the lattice

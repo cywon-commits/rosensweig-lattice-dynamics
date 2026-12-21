@@ -1,0 +1,628 @@
+% Paper I: lattice dynamics of the Rosensweig spike crystal
+% Draft stage W3 (model, methods, results). Abstract, Introduction, Discussion and Conclusion
+% are placeholders for stage W4. Decisions and open items: CHANGES.md, outline.md.
+\documentclass[aps,pre,reprint,superscriptaddress,amsmath,amssymb,floatfix]{revtex4-2}
+\usepackage{graphicx}
+\usepackage{bm}
+\usepackage{hyperref}
+
+\newcommand{\kc}{k_c}
+\newcommand{\eps}{\epsilon}
+\newcommand{\wA}{\omega_{A_1}}
+\newcommand{\wE}{\omega_{E_2}}
+\newcommand{\Gz}{G_0}
+\newcommand{\todo}[1]{\textbf{[#1]}}
+
+\begin{document}
+
+\title{Lattice dynamics of the Rosensweig spike crystal}   % provisional, fixed in W4
+
+\author{Changyeon Won}   % author list and order to be confirmed
+\email{cywon@khu.ac.kr}
+\affiliation{Department of Physics, Kyung Hee University, Seoul, Republic of Korea}
+
+\date{\today}
+
+\begin{abstract}
+\todo{W4: abstract. Key sentence: We show that the acoustic phonons of the Rosensweig spike
+crystal are phase modes whose stiffness and inertia both scale with the squared pattern amplitude,
+so that the sound speeds are fixed by the flat-surface spectrum alone. Nonlinear calculations find
+them within about 10\% of these values over a tenfold range of amplitude, away from the saddle
+node.}
+\end{abstract}
+
+\maketitle
+
+%=====================================================================================
+\section{Introduction}
+\todo{W4. Question: a self-organized spike lattice is a crystal whose constituents are not
+particles; what sets its sound speed?}
+
+%=====================================================================================
+\section{Model and symmetries}
+\label{sec:model}
+
+\subsection{Hamiltonian surface dynamics}
+
+We consider an inviscid, incompressible ferrofluid of density $\rho$ and surface tension $\sigma$
+that fills the half space below the surface $z=\zeta(\bm x,t)$, $\bm x=(x,y)$, in a uniform
+vertical magnetic field. The magnetization is linear, with relative permeability $\mu_r$. The
+flow is irrotational, so the state of the layer is given by $\zeta$ and by the velocity potential
+at the surface, $\psi(\bm x,t)$, which are canonically conjugate~\cite{zakharov1968}:
+\begin{gather}
+\partial_t\zeta=\frac{1}{\rho}\frac{\delta H}{\delta\psi},\qquad
+\partial_t\psi=-\frac{1}{\rho}\frac{\delta H}{\delta\zeta},\nonumber\\
+H=\frac{\rho}{2}\int\! d^2x\,\psi\,G(\zeta)\,\psi+U[\zeta].
+\label{eq:ham}
+\end{gather}
+Here $G(\zeta)$ is the Dirichlet-to-Neumann operator of the fluid domain~\cite{craig1993}, and
+$U$ is the sum of the gravitational, capillary, and magnetostatic energies. For a flat surface
+$G$ reduces to the multiplier $\Gz(k)=k$ ($k\tanh kh$ for a layer of depth $h$). Eliminating
+$\psi$ at linear order gives, for each Fourier mode,
+\begin{equation}
+\rho\,\partial_t^2\zeta_{\bm k}=-\Gz(k)\,L(k)\,\zeta_{\bm k},\qquad
+L(k)=\rho g+\sigma k^2-A_m k ,
+\label{eq:flat}
+\end{equation}
+the dispersion relation of Cowley and Rosensweig~\cite{cowley1967}. The magnetic coefficient
+$A_m$ grows with the square of the magnetization. The flat surface is unstable when the minimum
+of $L$ becomes negative, which happens at the wave number $\kc=\sqrt{\rho g/\sigma}$ for
+$A_m=2\sqrt{\rho g\sigma}$. We measure the field by
+\begin{equation}
+A_m=2\sqrt{\rho g\sigma}\,(1+\eps),
+\end{equation}
+and use units in which $\rho=g=\sigma=1$, so that $\kc=1$ and speeds are in units of
+$(g\sigma/\rho)^{1/4}$. Two properties of $L$ enter all leading-order results below: its
+curvature $L''=2\sigma$, which does not depend on the field, and its slope
+$L'(k)=2\sigma k-A_m$, which vanishes at $k=\kc(1+\eps)$.
+
+Beyond linear order only the magnetic energy has a cubic term. For $\mu_r\to\infty$ it is
+$U_3^{\infty}=(A_m/2)\int d^2x\,\zeta\,[\,|\nabla\zeta|^2-(|D|\zeta)^2\,]$, with $|D|$ the multiplier
+$k$, and for finite permeability
+\begin{equation}
+U_3=\beta\,U_3^{\infty},\qquad \beta=\frac{\mu_r-1}{\mu_r+1}
+\label{eq:cubic}
+\end{equation}
+(Appendix~\ref{app:vertex}). Three critical modes whose wave vectors add up to zero are coupled
+by $U_3$; this is the resonance that selects hexagons and makes them
+subcritical~\cite{gailitis1977,friedrichs2001}.
+
+\subsection{The hexagonal state and its symmetry}
+
+Above and slightly below $\eps=0$ the layer has static solutions $\zeta_0(\bm x)$ that are
+periodic on a triangular lattice [Fig.~\ref{fig:modes}(a)]. To leading order
+\begin{equation}
+\zeta_0(\bm x)=\sum_{j=1}^{3}2R\cos(\bm k_j\!\cdot\!\bm x),\qquad
+\bm k_1+\bm k_2+\bm k_3=0,\quad |\bm k_j|=k ,
+\label{eq:hex}
+\end{equation}
+with amplitude $R$ and lattice wave number $k$ close to $\kc$. We call $kR$ the pattern
+amplitude. The state breaks the continuous translations of the plane down to the lattice
+translations and keeps the point group $C_{6v}$.
+
+The six first-shell amplitudes are the slow variables. Their perturbations at the zone center
+decompose under $C_{6v}$ as
+\begin{equation}
+A_1\oplus E_2\oplus E_1\oplus B_1
+\label{eq:irreps}
+\end{equation}
+[Fig.~\ref{fig:modes}(c)--(f)]. $A_1$ and $E_2$ change the moduli of the three amplitudes:
+$A_1$ is the breathing mode, and $E_2$ changes the amplitudes relative to one another. $E_1$ and
+$B_1$ change the phases: $E_1$ is the rigid translation, and $B_1$ changes the sum of the three
+phases, which a translation cannot do. Table~\ref{tab:sym} lists what each symmetry statement
+implies. The translation costs no energy, so the $E_1$ doublet continues to finite Bloch wave
+vector $\bm q$ as two acoustic branches, a transverse and a longitudinal phonon. The other four
+modes are optical. Because the dynamics~\eqref{eq:ham} is conservative and time reversible, the
+eigenvalues are $\omega^2$, and stable modes propagate.
+
+\begin{table}[b]
+\caption{\label{tab:sym}Symmetries of the hexagonal state and their consequences.}
+\begin{ruledtabular}
+\begin{tabular}{ll}
+Symmetry & Consequence \\ \hline
+Broken translations & $E_1$ doublet at $\omega=0$; two acoustic branches \\
+$C_{6v}$, rank-four tensors & Isotropic elasticity, two constants $\lambda$, $\mu$ \\
+Rotation of the three $\bm k_j$ & No energy for a rigid rotation: $\lambda=\mu$ at leading order \\
+$C_{6v}$, first shell & Optical modes $A_1$, $E_2$ (double), $B_1$ \\
+Strain $=A_1\oplus E_2$ & Dilation couples to $A_1$, shear to $E_2$ only \\
+Time reversal, no dissipation & Real $\omega^2$; propagating phonons \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\begin{figure*}
+\includegraphics{../figures/fig1_modes.pdf}
+\caption{\label{fig:modes}The Rosensweig spike lattice is a two-dimensional crystal whose pattern
+modes are classified by $C_{6v}$. (a) Static surface $\zeta_0$ with the lattice vectors
+$\bm a_1$, $\bm a_2$ and the Wigner-Seitz cell; bar: critical wavelength. (b) Reciprocal space: the
+six critical wave vectors $\pm\bm k_j$ on the circle $|\bm k|=\kc$, the first Brillouin zone, and
+the path $\Gamma$-$M$-$K$-$\Gamma$ of Fig.~\ref{fig:bands}. (c)--(f) The zone-center modes built
+from the six first-shell amplitudes: $A_1$ and $E_2$ change their moduli, $E_1$ and $B_1$ their
+phases. $E_1$ is a rigid translation and continues into the two acoustic phonons. Leading-order
+shapes; each map is normalized to its maximum, white is zero.}
+\end{figure*}
+
+%=====================================================================================
+\section{Phase elasticity and phase inertia}
+\label{sec:phase}
+
+\subsection{Elastic constants}
+
+A phonon of long wavelength is a slowly varying displacement $\bm u(\bm x,t)$ of the pattern,
+\begin{equation}
+\zeta(\bm x,t)=\sum_{j}2R\cos\{\bm k_j\!\cdot\![\bm x-\bm u(\bm x,t)]\}.
+\label{eq:ansatz}
+\end{equation}
+Locally this is a hexagonal pattern with the wave vectors
+$\bm\kappa_j=\bm k_j-\nabla(\bm k_j\!\cdot\!\bm u)$. They still add up to zero, so the triad
+resonance and with it the cubic energy are unchanged; at leading order the energy per area
+changes only through the lengths of the three wave vectors,
+\begin{equation}
+f=\sum_j L(|\bm\kappa_j|)\,R^2+\dots
+\end{equation}
+To second order in the gradient,
+$|\bm\kappa_j|-k=-k\,\hat k_{ja}\hat k_{jb}\,\partial_a u_b+O[(\partial u)^2]$. On the lattice with
+$L'(k)=0$ the terms of first order in $L'$ drop out, and the sums over the three directions,
+$\sum_j\hat k_a\hat k_b\hat k_c\hat k_d=\tfrac38(\delta_{ab}\delta_{cd}+\delta_{ac}\delta_{bd}
++\delta_{ad}\delta_{bc})$, give the elastic energy of an isotropic solid,
+$f_{\rm el}=\tfrac12\lambda(\nabla\!\cdot\!\bm u)^2+\mu\,u_{ab}u_{ab}$ with the strain
+$u_{ab}=\tfrac12(\partial_a u_b+\partial_b u_a)$ and
+\begin{equation}
+\lambda=\mu=\tfrac38\,L''(k)\,k^2R^2 .
+\label{eq:lame}
+\end{equation}
+The equality $\lambda=\mu$ is the statement that each of the three plane waves responds only to
+the change of its own wave number. It gives a two-dimensional Poisson ratio of $1/3$ and is the
+static counterpart of the ratio $3$ between the longitudinal and transverse phase diffusion
+constants of dissipative hexagonal patterns~\cite{lauzeral1993,echebarria1998}.
+
+\subsection{Inertia}
+
+The elastic constants of Eq.~\eqref{eq:lame} are shared with every system that forms hexagons out
+of three critical modes. What is specific to the conservative layer is the inertia. A moving
+pattern, $\partial_t\zeta=-\dot{\bm u}\!\cdot\!\nabla\zeta_0$, is a surface motion at the wave
+vectors $\pm\bm k_j$, and the kinetic energy of the flow below it follows from Eq.~\eqref{eq:ham}
+with the flat-surface operator,
+\begin{equation}
+T=\frac{\rho}{2}\big\langle\partial_t\zeta\,\Gz^{-1}\,\partial_t\zeta\big\rangle
+=\frac12\,m\,\dot{\bm u}^2,\qquad m=\frac{3\rho k^2R^2}{\Gz(k)} ,
+\label{eq:mass}
+\end{equation}
+per unit area. This is not the mass of the fluid in the spikes. The fluid does not travel with
+the pattern: the root-mean-square vertical velocity of the surface is $\sqrt3\,kR$ times the
+speed of the pattern, and the inertia is that of the potential flow which this surface motion
+drives at the scale $1/k$. We call $m$ the phase inertia. It is proportional to $R^2$, as the
+stiffness is.
+
+\subsection{Sound speeds}
+
+Stiffness and inertia together give
+\begin{equation}
+c_T^2=\frac{\mu}{m}=\frac{L''(k)\,\Gz(k)}{8\rho},\qquad c_L^2=\frac{\lambda+2\mu}{m}=3\,c_T^2 ,
+\label{eq:speeds}
+\end{equation}
+and for the deep layer at $k=\kc$
+\begin{equation}
+c_T=\frac12\Big(\frac{g\sigma}{\rho}\Big)^{1/4},\qquad c_L=\sqrt3\,c_T .
+\label{eq:cT}
+\end{equation}
+The amplitude has canceled. With it have gone the field, which enters $L$ only through the term
+linear in $k$, and the permeability, which enters the amplitude through the cubic
+energy~\eqref{eq:cubic} but not the curvature of $L$. At this order the sound speeds of the
+crystal are properties of the flat surface: the curvature of its spectrum at $\kc$ and its
+hydrodynamic response at $\kc$.
+
+A picture in which each spike is a particle would keep the elastic constants and replace the
+inertia by the mass of the spike. The fluid above the mean level has the mass $\rho aR$ per unit
+area, with $a=1.03$ for the profile~\eqref{eq:hex}. This mass is linear in $R$, so that the
+particle picture gives $c^2\propto R$, smaller than Eq.~\eqref{eq:speeds} by the factor $3kR/a$
+(dashed line in Fig.~\ref{fig:speeds}). The two pictures differ most at small amplitude.
+
+Two assumptions of Eq.~\eqref{eq:cT} are tested in the following sections. First, the lattice
+wave number was taken where $L'=0$. For a lattice held at another wave number there is a
+pre-stress, and the strain couples to the amplitudes (Sec.~\ref{sec:fold}). Second, the pattern
+was truncated to the first shell. Sections~\ref{sec:methods} and~\ref{sec:nonlinear} remove both
+assumptions numerically. The same steps applied to a pattern of parallel ridges give a
+two-dimensional smectic, with $c^2=\sigma k/\rho$ across the ridges and $\omega^2=q^4/(4k)$ along
+them (Appendix~\ref{app:ridge}).
+
+%=====================================================================================
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Static states}
+
+We compute static hexagons of the full problem, with the nonlinear surface and the exact
+magnetostatics of a linear medium, in three independent ways.
+
+(i) \emph{Spectral solver.} The surface is expanded in the Fourier modes of the hexagonal cell up
+to the shell $n_{\max}$, and the $C_{6v}$-symmetric state is found by Newton iteration on one
+amplitude per symmetry orbit, with pseudo-arclength continuation in $\eps$ through the saddle
+node. The Dirichlet-to-Neumann operators of the fluid and of the two magnetic half spaces are
+evaluated either by the Craig-Sulem series in $\zeta$~\cite{craig1993}, which converges for
+$\kc R\lesssim0.08$, or, for higher spikes, by solving Laplace's equation in a surface-following
+coordinate with Chebyshev collocation in the vertical direction (``mapped'' variant). We use the
+series for $\mu_r=1.3$ and $1.5$ ($n_{\max}=5$) and the mapped variant for $\mu_r=2$
+($n_{\max}=5$, $6$).
+
+(ii) \emph{Collocation cell solver.} An independently written code solves the field equations in
+surface-following layers above and below the interface by symmetry-reduced collocation on an
+$N\times N$ grid of the cell, with $N=24$ (and $N=30$ for $\mu_r=3$). It is used at the critical
+field, $\eps=0$, for $\mu_r=1.5$, $2$, and $3$.
+
+(iii) \emph{Boundary elements.} For $\mu_r=3$ the spikes are narrow (the height of the tip is
+more than ten times $R$), and the Fourier representation converges slowly. Here the
+Dirichlet-to-Neumann operators are computed by a collocation boundary-element method with the
+doubly periodic Green's function on a $C_{6v}$-symmetric mesh of $12n^2$ nodes that is graded
+towards the tip ($n=12$, $16$).
+
+The lattice wave number $k$ of the cell is a parameter of each solver. We call the lattice
+\emph{pinned} when $k=\kc$ and \emph{stress free} when $k=k^*$ minimizes the energy per area of
+the static state at the given field. A free pattern in a large container can adjust its wave
+number only through its boundaries or through defects, so both cases are of interest; unless
+stated otherwise, results are for the stress-free lattice.
+
+\subsection{Phonons}
+
+For the spectral solver and the cell solver we linearize the discretized equations of motion
+about the static state in a Bloch sector, $\delta\zeta=e^{i\bm q\cdot\bm x}\times$(periodic), and
+obtain $\omega^2(\bm q)$ as the eigenvalues of $G_{\bm q}(\zeta_0)\,U''_{\bm q}(\zeta_0)/\rho$, where
+both operators are the exact derivatives of the discrete ones. Sound speeds are
+$\omega/q$ at $q=10^{-2}\kc$. Zone-center modes are labeled by their $C_{6v}$ characters. For the
+cell solver and the boundary elements the speeds are obtained from statics: the elastic constants
+from the second derivatives of the energy per area with respect to a dilation and a pure shear
+of the cell, with the amplitudes relaxed, and the inertia from the exact kinetic energy of a rigid
+translation, $m=\rho\langle\partial_x\zeta_0\,G(\zeta_0)^{-1}\partial_x\zeta_0\rangle$. For the
+cell solver both routes are available and are compared in Sec.~\ref{sec:nonlinear}.
+
+\subsection{Checks and range}
+
+Each code reproduces the flat-surface spectrum~\eqref{eq:flat}, the cubic coefficient of
+Eq.~\eqref{eq:cubic}, and a zero-frequency translation doublet. As a test of the phonon
+calculation that does not involve the magnetic problem we use a conserved toy model,
+$\rho\,\partial_t^2\zeta=-\Gz\,\delta F/\delta\zeta$ with
+$F=\int d^2x\,[\tfrac12\zeta L\zeta-\tfrac{\gamma}{3}\zeta^3+\tfrac{g_4}{4}\zeta^4]$, for which
+Eqs.~\eqref{eq:lame}--\eqref{eq:speeds} hold to $2\times10^{-4}$ at $kR=0.03$
+(Appendix~\ref{app:toy}). Where two solvers reach the same state they agree to within $1\%$ in
+$c_T$ and $c_L$, with one exception discussed in Sec.~\ref{sec:nonlinear}.
+
+We searched $\mu_r=1.3$, $1.5$, $2$, and $3$, from the saddle node of the hexagon branch up to
+$\eps=0.2$. For $\mu_r=10$ the saddle node could not be passed with the present meshes, and no
+result is reported.
+
+%=====================================================================================
+\section{The nonlinear crystal}
+\label{sec:nonlinear}
+
+\begin{figure}
+\includegraphics{../figures/fig2_sound_speed.pdf}
+\caption{\label{fig:speeds}(a) Away from the saddle node the sound speeds stay close to the
+leading-order values $c_T=1/2$ and $c_L=\sqrt3/2$ (solid lines) while the pattern amplitude varies
+nearly tenfold; towards the saddle node the longitudinal speed softens. Symbols: nonlinear static
+hexagons for $\mu_r=1.3$--$3$ (colors) between the saddle node and $\eps=0.2$. Circles: spectral
+solver; squares: collocation cell solver at $\eps=0$; triangles: boundary elements. Filled:
+stress-free lattice; open, joined by a line: lattice pinned at $\kc$. Bars: change between the
+two highest resolutions, or difference between elasticity and band slope (squares); where
+invisible they are smaller than the symbols; the $\mu_r=2$ states with $\kc R<0.12$ and the
+stress-free $\mu_r=3$ states have no bars. Dashed: transverse speed if every spike carried its own
+material mass, $\tfrac12\sqrt{3\kc R/a}$ with $a=1.03$. (b) Squared speeds for $\mu_r=2$ near the
+saddle node against the inverse squared frequency of the breathing mode $A_1$. Lines:
+least-squares straight lines. The longitudinal speed follows Eq.~\eqref{eq:soft}; the transverse
+speed does not depend on $\wA$.}
+\end{figure}
+
+\begin{table*}
+\caption{\label{tab:speeds}Sound speeds of nonlinear hexagons in units of
+$(g\sigma/\rho)^{1/4}$; leading order: $c_T=0.5$, $c_L=0.866$. $\eps_{\rm sn}$: saddle node on the
+lattice pinned at $\kc$. Ranges give the first and the last state of the field range. S: spectral solver with the
+series; M: mapped spectral solver; C: collocation cell solver; B: boundary elements.}
+\begin{ruledtabular}
+\begin{tabular}{lllllllll}
+$\mu_r$ & $\eps_{\rm sn}$ & Lattice & $\eps$ & $k^*/\kc$ & $\kc R$ & $c_T$ & $c_L$ & Solver \\ \hline
+1.3 & $-0.0026$ & free & $-0.0022$ to $0.0068$ & 1.000--0.998 & 0.036--0.074 & 0.498--0.496 & 0.859--0.853 & S \\
+1.5 & $-0.0070$ & free & $-0.0070$ to $-0.0022$ & 1.000--0.996 & 0.045--0.078 & 0.496--0.493 & 0.846--0.844 & S \\
+    &           & free & 0 & 0.995 & 0.085 & 0.488 & 0.841 & C \\
+2   & $-0.0304$ & free & $-0.0308$ to $-0.0258$ & 0.972--0.960 & 0.094--0.120 & 0.463--0.460 & 0.712--0.763 & M \\
+    &           & free & $-0.0258$ to $0.2$ & 0.963--0.928 & 0.119--0.334 & 0.461--0.502 & 0.767--0.867 & M \\
+    &           & free & 0 & 0.957 & 0.162 & 0.472 & 0.800 & C \\
+    &           & pinned & $-0.0301$ to $-0.0274$ & 1 & 0.092--0.110 & 0.471--0.468 & 0.425--0.727 & M \\
+3   & $-0.112$  & free & $-0.100$, $-0.075$, $-0.003$ & 0.816, 0.859, 0.892 & 0.148, 0.184, 0.253 & 0.297, 0.391, 0.460 & 0.509, 0.683, 0.809 & B \\
+    &           & pinned & $-0.111$ to $0.204$ & 1 & 0.124--0.387 & 0.405--0.449 & 0.127--0.772 & B \\
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
+
+\subsection{Sound speeds}
+
+Figure~\ref{fig:speeds}(a) and Table~\ref{tab:speeds} collect the sound speeds of the nonlinear
+states. For $\mu_r=1.3$ and $1.5$ the hexagons exist at small amplitude, $\kc R<0.08$, and both
+speeds lie within $3\%$ of Eq.~\eqref{eq:cT} over the whole computed range. For $\mu_r=2$ the
+stable branch starts at $\kc R=0.09$ and reaches $0.33$ at $\eps=0.2$, where the tip of the spike
+is $2.6/\kc$ high. Between $\eps-\eps_{\rm sn}=0.005$ and $\eps=0.2$ the amplitude changes by a
+factor of $2.8$, and the leading-order stiffness and inertia, both proportional to $R^2$, by a
+factor of eight, while $c_T$ stays between $0.92$ and $1.005$ of the leading-order value and
+$c_L$ between $0.89$ and $1.00$. Taken together, the stress-free states with $\mu_r\le2$ and
+$\eps-\eps_{\rm sn}\ge0.004$ and the state of $\mu_r=3$ at the critical field cover amplitudes
+from $\kc R=0.036$ to $0.33$, and we find $c_T$ within $8\%$ and $c_L$ within $12\%$ of
+Eq.~\eqref{eq:cT}.
+
+The deviations have a simple structure. The stress-free lattice is dilated, $k^*<\kc$, by an
+amount that grows with $\mu_r$ and with the amplitude (Table~\ref{tab:speeds}); by
+Eq.~\eqref{eq:speeds} this alone lowers the speeds as $\sqrt{k^*}$. Beyond that, the shear modulus
+falls below Eq.~\eqref{eq:lame} by up to $26\%$ (cell solver, $\mu_r=3$, $\eps=0$), but the phase
+inertia falls with it,
+so that the ratio changes much less than either. The cancellation of the amplitude in
+Eq.~\eqref{eq:speeds} thus survives, approximately, far outside the range in which the first-shell
+truncation is accurate. The ratio $c_L/c_T$ is $1.72$ at small amplitude and stays between $1.66$
+and $1.76$ away from the saddle node.
+
+The speeds are not field independent in a strict sense, and the largest departures occur near
+the saddle node of the hexagon branch. On the lattice pinned at $\kc$ the longitudinal speed of
+$\mu_r=3$ falls from $0.75$ at the critical field to $0.13$ just above the saddle node, while the
+transverse speed changes by $10\%$ (open triangles). Section~\ref{sec:fold} traces this to the
+breathing mode.
+
+The solvers agree where they overlap. For $\mu_r=2$ near $\eps=0$ the spectral and the cell
+solver give $c_T=0.474$, $0.472$ and $c_L=0.797$, $0.800$; for $\mu_r=2$ at $\eps=0.2$ on the pinned
+lattice the boundary elements and the spectral solver differ by $0.3\%$ in $c_T$ and $0.8\%$ in $c_L$. The exception
+is $\mu_r=3$ at the critical field, where the cell solver gives $c_L=0.766$ and the boundary
+elements $0.809$ on two meshes that agree to $0.3\%$. In the cell solver the translation mode of
+this state is not converged (its $\omega^2$ is about $-0.03$ instead of zero), and we take the
+boundary-element value.
+
+\begin{figure}
+\includegraphics{../figures/fig3_bands.pdf}
+\caption{\label{fig:bands}Six pattern bands lie below $\omega=0.61$: two acoustic branches that
+leave $\Gamma$ with the slopes $c_T$ and $c_L$ (black lines, leading order at the lattice wave
+number $k^*=0.957$) and four optical branches that end at $\Gamma$ in the levels $A_1$, $E_2$
+(double), and $B_1$. Points: Bloch eigenfrequencies of the nonlinear crystal for $\mu_r=2$ at the
+critical field (collocation cell solver, $24\times24$ grid, stress-free lattice, $\kc R=0.162$),
+15 wave vectors; thin lines join the sorted eigenvalues and do not follow crossings. Dotted: long
+gravity wave of the flat layer, $\omega^2=q(1-q)^2$, which crosses the pattern bands. No error
+bars: deterministic eigenvalues; the acoustic slopes differ by $1\%$ between the two directions.}
+\end{figure}
+
+\subsection{Bands}
+
+Figure~\ref{fig:bands} shows the full band structure of the nonlinear crystal for $\mu_r=2$ at
+the critical field. The six lowest bands are the pattern bands of Eq.~\eqref{eq:irreps}: two
+acoustic branches and four optical branches that end at $\Gamma$ in the order $A_1<E_2<B_1$. The
+acoustic branches leave $\Gamma$ isotropically, with slopes that differ by $1\%$ between the
+directions $\Gamma$-$M$ and $\Gamma$-$K$ and agree with the speeds obtained from the elastic
+constants and the phase inertia of the same state to $1\%$ (transverse) and $3\%$
+(longitudinal). The long gravity-capillary wave of the
+layer, which is not a pattern mode, crosses the optical bands. The structure of the bands near
+the zone corner is the subject of a companion paper.
+
+%=====================================================================================
+\section{Optical modes and the saddle node}
+\label{sec:fold}
+
+\begin{figure*}
+\includegraphics{../figures/fig4_optical_modes.pdf}
+\caption{\label{fig:optical}Hexagons are subcritical, their breathing mode softens towards the
+saddle node, and the triad-phase mode follows the leading-order prediction only at small
+amplitude. Colors as in Fig.~\ref{fig:speeds}. (a) Branches $\kc R(\eps)$ on the lattice pinned at
+$\kc$ in weakly nonlinear scaling; dashed parts lie below the saddle node (dots). Black: amplitude
+equation for $\beta\to0$. $\mu_r\le2$: spectral solver; $\mu_r=3$: boundary elements. (b) Squared
+frequency of the $A_1$ mode on the upper branch against the distance to the saddle node
+(stress-free lattice). (c) Squared frequency of the $B_1$ mode divided by
+$9\beta(1+\eps)g\kc^2R$; circles: spectral solver, squares: collocation cell solver at $\eps=0$.
+Deterministic eigenvalues, no error bars.}
+\end{figure*}
+
+\subsection{Branches and zone-center modes}
+
+The hexagon branch bifurcates from the flat surface at $\eps=0$ toward negative $\eps$ and turns
+back at a saddle node $\eps_{\rm sn}<0$ [Fig.~\ref{fig:optical}(a)]. The depth of the subcritical
+range grows quickly with the permeability, from $|\eps_{\rm sn}|=0.003$ at $\mu_r=1.3$ to $0.11$ at
+$\mu_r=3$ (Table~\ref{tab:speeds}), as expected from the factor $\beta$ of the cubic energy.
+
+The two zone-center modes that are singlets behave differently along the branch. The triad
+phase $\Theta$, the sum of the phases of the three amplitudes, feels the cubic energy
+$-\Gamma R^3\cos\Theta$ with $\Gamma=3\beta A_m k^2$ from Eq.~\eqref{eq:cubic}. With the inertia
+of a phase, this gives the frequency of the $B_1$ mode,
+\begin{equation}
+\omega_{B_1}^2=\frac{3\,\Gamma\,\Gz(k)\,R}{2\rho}=9\beta(1+\eps)\,g\kc^2R
+\quad(k=\kc,\ \text{deep layer}).
+\label{eq:B1}
+\end{equation}
+The nonlinear states follow Eq.~\eqref{eq:B1} within $1\%$ at $\kc R=0.05$; at larger amplitude
+$\omega_{B_1}^2$ grows more slowly than $R$ and reaches $0.4$ of Eq.~\eqref{eq:B1} for $\mu_r=2$ at
+$\eps=0.2$ [Fig.~\ref{fig:optical}(c)]. The breathing mode $A_1$ is the mode that becomes neutral
+at the saddle node, and its frequency goes to zero there [Fig.~\ref{fig:optical}(b)].
+
+\subsection{Strain-amplitude coupling}
+
+The soft breathing mode acts on the phonons through a coupling that symmetry restricts. A uniform
+strain $\partial_a u_b$ decomposes under $C_{6v}$ into the dilation $\nabla\!\cdot\!\bm u$, which
+is $A_1$, the two components of shear, which form $E_2$, and the rotation, $A_2$. The amplitude
+modes are $A_1$ and $E_2$ [Eq.~\eqref{eq:irreps}]. A term in the energy that is linear in the
+strain and linear in an amplitude is allowed only between partners of the same representation:
+the dilation couples to the breathing mode and the shear to the $E_2$ doublet. A transverse phonon
+carries shear only; a longitudinal phonon carries shear and dilation.
+
+To make this quantitative we let the three amplitudes in Eq.~\eqref{eq:ansatz} vary,
+$R\to R+r_j$, and expand the energy per area $f$ to second order in $r_j$ and
+$\partial_a u_b$. With the stiffnesses $\kappa_A$ and $\kappa_E$ of the two amplitude modes, defined
+by $f=\tfrac12\kappa_A\sum_j r^2$ for $r_j=r$ and $f=\tfrac12\kappa_E\sum_j r_j^2$ for $\sum_j r_j=0$,
+and the inertia $\rho\,\Gz^{-1}$ per unit of $\langle(\partial_t\zeta)^2\rangle$, the zone-center
+frequencies are $\wA^2=\Gz\kappa_A/2\rho$ and $\wE^2=\Gz\kappa_E/2\rho$. Eliminating the amplitudes
+in the limit $q\to0$, where they follow the strain adiabatically, gives
+\begin{align}
+c_T^2&=c_{T,0}^2-\frac{g_E^2}{\wE^2},\nonumber\\
+c_L^2&=c_{L,0}^2-\frac{g_E^2}{\wE^2}-\frac{g_A^2}{\wA^2}.
+\label{eq:soft}
+\end{align}
+Here $c_{T,0}$ and $c_{L,0}$ are the speeds at frozen amplitudes,
+$c_{T,0}^2=(\Gz/\rho)[L''/8+3L'/(8k)]$ and $c_{L,0}^2=(\Gz/\rho)[3L''/8+L'/(8k)]$, which reduce to
+Eq.~\eqref{eq:speeds} for $L'=0$. The coupling constants are
+\begin{equation}
+g_A=\frac{\Gz}{6\sqrt2\,\rho R}\,\frac{\partial^2 f}{\partial R\,\partial k},\qquad
+g_E=\frac{\Gz\,L'(k)}{2\rho},
+\label{eq:couplings}
+\end{equation}
+where $f(R,k)$ is the energy per area of the regular hexagon with amplitude $R$ on the lattice
+$k$; the expression for $g_E$ holds when the nonlinear coefficients do not depend on the wave
+vectors. Equation~\eqref{eq:soft} has two consequences. At the saddle node $\wA\to0$ while $\wE$
+stays finite, so that only the longitudinal speed is singular; the transverse speed is regular
+there. At an instability of hexagons toward stripes, where $\wE\to0$, both squared speeds would
+fall by the same amount.
+
+In the toy model of Sec.~\ref{sec:methods} the cubic and quartic coefficients are constants, and
+$\partial^2 f/\partial R\,\partial k=6L'R$. Both couplings are then proportional to $L'(k)$ and
+vanish on the stress-free lattice, where the toy model indeed shows $c_L^2/c_T^2=3.000$ down to
+the saddle node. On lattices pinned off the stress-free wave number, Eq.~\eqref{eq:soft} reproduces
+the Bloch eigenvalues of the toy model without adjustable parameters, to $2\times10^{-4}$ for
+$c_T^2$ and $3\times10^{-3}$ for $c_L^2$ (Appendix~\ref{app:toy}, Fig.~\ref{fig:toyfold}).
+
+In the ferrofluid the nonlinear coefficients depend on the wave number; the cubic coefficient
+is $\Gamma\propto k^2$. The coupling $g_A$ therefore does not vanish on the stress-free lattice.
+We have not derived $g_A$ in closed form, because near the saddle node the wave-number
+dependence of the quartic coefficient enters $\partial^2 f/\partial R\,\partial k$ at the same order
+as that of the cubic one. The structure of Eq.~\eqref{eq:soft} can be tested without it.
+
+\subsection{Longitudinal softening in the ferrofluid}
+
+Figure~\ref{fig:speeds}(b) shows the squared speeds for $\mu_r=2$ against $1/\wA^2$, on the pinned
+and on the stress-free lattice, for states in which $\wA^2$ falls by a factor of up to ten toward
+the saddle node. We find that $c_L^2$ is linear in $1/\wA^2$ on both lattices, with residuals of
+$3\times10^{-3}$, while $c_T$ stays constant within $0.7\%$; the slope of $c_T^2$ is less than
+$4\%$ of that of $c_L^2$ and has the opposite sign. The coefficient $g_A^2$ is about $4.5$ times
+larger on the pinned lattice than on the stress-free one. For $\mu_r=1.5$ the same analysis gives a term in
+$1/\wA^2$ in $c_L^2$ that is $86$ times larger than in $c_T^2$; there the effect is confined to
+the immediate vicinity of the saddle node, $\eps-\eps_{\rm sn}\sim10^{-5}$, where $c_L/c_T$ falls
+from $1.717$ to $1.706$.
+
+The range of fields over which the longitudinal speed is reduced thus grows with the depth of
+the subcritical range. For $\mu_r=3$ on the pinned lattice it covers most of the interval between
+the saddle node and the critical field [Fig.~\ref{fig:speeds}(a)], consistent with the large
+pre-stress $L'(\kc)=-2\sigma\kc\eps$ there. On the stress-free lattice of $\mu_r=3$ the two speeds
+fall together toward the saddle node, by about $35\%$ between $\eps=-0.003$ and $-0.100$, with
+$c_L/c_T$ between $1.71$ and $1.76$ (Table~\ref{tab:speeds}). In these states the height of the tip
+is more than ten times $R$, the stress-free wave number falls to $0.82\,\kc$, and the first-shell
+description behind Eq.~\eqref{eq:soft} does not apply; we report this result of the
+boundary-element calculation without an explanation.
+
+On a pinned lattice Eq.~\eqref{eq:soft} allows $c_L^2$ to pass through zero before the saddle node
+is reached, which would be a long-wave instability against compression, the conservative
+counterpart of the longitudinal phase instability of hexagons~\cite{lauzeral1993,sushchik1994}.
+The toy model has such an interval (Fig.~\ref{fig:toyfold}). For the ferrofluid the straight line
+of Fig.~\ref{fig:speeds}(b) extrapolates to $c_L^2=0$ at a finite $\wA$, but we have not computed
+a state in that interval, and whether it exists is open.
+
+%=====================================================================================
+\section{Viscous damping}
+\label{sec:viscous}
+
+\begin{figure}
+\includegraphics{../figures/fig5_viscous_crossover.pdf}
+\caption{\label{fig:viscous}Viscosity turns the phonons diffusive below $Q_c=0.763$ through one
+universal equation. $\Omega=\omega/(\nu\kc^2)$. (a) Decay rate and (b) oscillation frequency.
+Lines: roots of Eq.~\eqref{eq:universal}. Symbols: complex Bloch eigenvalues of the conserved toy
+model with the flat-layer viscous response on every plane wave (hexagon, $\kc R=0.033$), 82
+roots. Dashed: diffusion $Q^2/2$ and the inviscid $\Omega=Q$; dotted: Lamb's decay rate 2.
+Deterministic roots, no error bars; the median distance to the line is $4\times10^{-5}$.}
+\end{figure}
+
+A real ferrofluid has a kinematic viscosity $\nu$, and a phonon of long wavelength is a slow
+motion. The flow of a phonon, however, has the wave number $\kc$ of the pattern and not the
+wave number $q$ of the modulation [Eq.~\eqref{eq:mass}]. Its damping is therefore set by the
+viscous response of the layer at $\kc$. For a flat, deep, viscous layer the inertial term
+$-\rho\,\omega^2/\Gz(k)$ of Eq.~\eqref{eq:flat} is replaced by
+$(\rho/k)[(2\nu k^2-i\omega)^2-4\nu^2k^4\sqrt{1-i\omega/\nu k^2}\,]$~\cite{lamb}. Using this response
+at $k=\kc$ in place of the phase inertia, with the elastic constants unchanged, every acoustic
+branch with inviscid frequency $cq$ obeys
+\begin{equation}
+\Omega^2+4i\Omega+4\big[\sqrt{1-i\Omega}-1\big]=Q^2,\qquad
+\Omega=\frac{\omega}{\nu\kc^2},\quad Q=\frac{cq}{\nu\kc^2}.
+\label{eq:universal}
+\end{equation}
+The equation contains no parameter. For $Q\gg1$ the phonon propagates, $\Omega=\pm Q-2i$, with
+the decay rate $2\nu\kc^2$ of a free surface wave at $\kc$, which is approached slowly, as
+$Q^{-1/2}$. For $Q\to0$ the root is $\Omega=-iQ^2/2$: the displacement diffuses,
+\begin{equation}
+\partial_t u=D\,\nabla^2u,\qquad D=\frac{c^2}{2\nu\kc^2},
+\label{eq:diff}
+\end{equation}
+with $D_L=3D_T$ from Eq.~\eqref{eq:speeds}, the ratio known for dissipative
+hexagons~\cite{echebarria1998}. The same $D$ follows from the overdamped limit of the layer
+directly, with the Stokes mobility $1/(2\rho\nu k)$ of a surface mode. Between the two limits the
+propagating pair of roots merges on the imaginary axis at
+\begin{equation}
+Q_c=0.7625,\qquad \Omega_c=-0.534\,i ,
+\end{equation}
+where $w=\sqrt{1-i\Omega}$ is the real root of $w^3+w-1=0$ (Fig.~\ref{fig:viscous}). Phonons
+propagate for wave numbers above
+\begin{equation}
+q_c=0.7625\,\frac{\nu\kc^2}{c},
+\label{eq:qc}
+\end{equation}
+which is lower for the longitudinal than for the transverse branch by the factor $\sqrt3$.
+
+Equation~\eqref{eq:universal} rests on two steps: the first-shell reduction of
+Sec.~\ref{sec:phase}, and the use of the flat-layer response for a flow below a corrugated
+surface, which neglects corrections of relative order $kR$. We have tested it in the toy model,
+giving every plane wave of the Bloch problem its flat-layer viscous response and solving the
+resulting nonlinear eigenvalue problem. All 82 roots computed for two viscosities, both branches,
+and a range of $q$ fall on the curve of Eq.~\eqref{eq:universal}, with a median distance of
+$4\times10^{-5}$ and a largest distance of $5\times10^{-3}$ at the largest $q$. We have not solved
+the viscous problem on the nonlinear states of Sec.~\ref{sec:nonlinear}.
+
+%=====================================================================================
+\section{Discussion}
+\todo{W4. Measurable predictions (speed independent of field in a deep layer; tracer speed ratio
+$\sqrt3\kc R$; propagation window from $Q_c$); range of validity ($\mu_r$, depth, linear
+magnetization); what distinguishes the particle picture; finite depth: one sentence.}
+
+\section{Conclusion}
+\todo{W4.}
+
+\begin{acknowledgments}
+\todo{W4.}
+\end{acknowledgments}
+
+\appendix
+
+\section{Cubic energy for finite permeability}
+\label{app:vertex}
+\todo{W3b. Derivation of Eq.~\eqref{eq:cubic}; relation to the conducting and dielectric liquid
+\cite{zubarev2001}; collocation check.}
+
+\section{Toy-model checks}
+\label{app:toy}
+\todo{W3b. Table III (leading-order check at three amplitudes); derivation of Eq.~\eqref{eq:soft};
+overdamped limit.}
+
+\begin{figure}
+\includegraphics{../figures/fig6_fold_softening.pdf}
+\caption{\label{fig:toyfold}A soft breathing mode softens only the longitudinal sound. Squared
+speeds $\omega^2/q^2$ of the conserved toy model ($\gamma=0.1$, $g_4=1$) on hexagonal lattices
+pinned at $k=1.01$ (filled) and $1.02$ (open), against the field above the saddle node. Symbols:
+Bloch eigenvalues at $q=0.002$. Lines: Eq.~\eqref{eq:soft} with the first-shell values of
+$\kappa_A$ and $\kappa_E$, no adjusted parameter. The transverse speed stays finite; the
+longitudinal one falls and, at $k=1.02$, becomes imaginary below
+$\eps-\eps_{\rm sn}=1.2\times10^{-4}$. Deterministic eigenvalues, no error bars; the largest
+distance to the line is $0.03$, at the point closest to the saddle node.}
+\end{figure}
+
+\section{Numerical details and convergence}
+\label{app:numerics}
+\todo{W3b. Resolutions, convergence tables, cross-checks between solvers.}
+
+\section{Ridge patterns}
+\label{app:ridge}
+\todo{W3b. Smectic elasticity of the ridge crystal; tension $kf'(k)$.}
+
+\begin{figure}
+\includegraphics{../figures/fig7_ridge_dispersion.pdf}
+\caption{\label{fig:ridge}The ridge crystal is a two-dimensional smectic: its phase mode is
+acoustic across the ridges and bends along them. Symbols: Bloch eigenvalues of the stress-free
+ridge state of the conserved toy model ($\eps=0.02$, $k=1.020$, $kR=0.119$). Lines:
+$\omega^2=kq^2$ and $\omega^2=q^4/(4k)$, no adjusted parameter. Along the ridges, values with
+$\omega^2<10^{-10}$ are not drawn (below the accuracy of the eigenvalue).}
+\end{figure}
+
+\bibliography{refs}
+
+\end{document}
