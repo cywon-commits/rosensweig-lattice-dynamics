@@ -148,7 +148,7 @@ def make_figure(data=DATA):
     h_mu = [Line2D([], [], ls="none", marker="o", ms=3.6, color=style.C_MU[m], label=rf"$\mu_r = {m:g}$")
             for m in (1.3, 1.5, 2.0, 3.0)]
     h_me = [Line2D([], [], ls="none", color="k", mfc="k", label="spectral", **MARK["spectral"]),
-            Line2D([], [], ls="none", color="k", mfc="k", label="real space", **MARK["cell"]),
+            Line2D([], [], ls="none", color="k", mfc="k", label="collocation", **MARK["cell"]),
             Line2D([], [], ls="none", color="k", mfc="k", label="BEM", **MARK["bem"]),
             Line2D([], [], ls="none", color="k", mfc="white", mew=0.8, label="open: pinned", **MARK["bem"])]
     hs = [h for pair in zip(h_mu, h_me) for h in pair]          # column-major: colour above method

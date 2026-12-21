@@ -1,5 +1,23 @@
 # Manuscript change log (Paper I)
 
+## 2026-12-21 (second entry): appendices (stage W3b)
+
+Written: Appendix A (transmission problem, cubic energy = beta x conductor form, checks, relation
+to the conducting-liquid and ferrofluid literature), Appendix B (toy model: Table III,
+relaxational dynamics, derivation of the strain-amplitude formula), Appendix C (resolutions,
+convergence, cross-checks), Appendix D (ridge patterns as a 2D smectic).
+Changed in Sec. V: the softening of the shear modulus is now quoted for mu_r = 2 at the critical
+field (11 % below leading order, c_T 3.5 % below), not for mu_r = 3 (26 %), whose translation
+mode is not converged in the cell solver. Legend of Fig. 2: "collocation" instead of "real space".
+
+Points for the author to check:
+- Appendix A gives the transmission problem, the result and its checks, not the full
+  second-order algebra. If the algebra should be printed, it has to be taken from the derivation
+  notes.
+- The cell-solver state of mu_r = 3 is still drawn in Fig. 2(a) (square at k_c R = 0.26); the text
+  says its speeds are not used. Remove the symbol, or keep it as shown?
+- Remaining placeholders: abstract, introduction, discussion, conclusion, acknowledgments (W4).
+
 ## 2026-12-21: first draft of the body (stage W3)
 
 Written: Sec. II Model and symmetries, III Phase elasticity and phase inertia, IV Methods,

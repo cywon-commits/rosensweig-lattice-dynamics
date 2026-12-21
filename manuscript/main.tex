@@ -349,9 +349,9 @@ Eq.~\eqref{eq:cT}.
 The deviations have a simple structure. The stress-free lattice is dilated, $k^*<\kc$, by an
 amount that grows with $\mu_r$ and with the amplitude (Table~\ref{tab:speeds}); by
 Eq.~\eqref{eq:speeds} this alone lowers the speeds as $\sqrt{k^*}$. Beyond that, the shear modulus
-falls below Eq.~\eqref{eq:lame} by up to $26\%$ (cell solver, $\mu_r=3$, $\eps=0$), but the phase
+falls below Eq.~\eqref{eq:lame}, by $11\%$ for $\mu_r=2$ at the critical field, but the phase
 inertia falls with it,
-so that the ratio changes much less than either. The cancellation of the amplitude in
+so that $c_T$ is only $3.5\%$ below its leading-order value at $k^*$. The cancellation of the amplitude in
 Eq.~\eqref{eq:speeds} thus survives, approximately, far outside the range in which the first-shell
 truncation is accurate. The ratio $c_L/c_T$ is $1.72$ at small amplitude and stays between $1.66$
 and $1.76$ away from the saddle node.
@@ -586,13 +586,102 @@ magnetization); what distinguishes the particle picture; finite depth: one sente
 
 \section{Cubic energy for finite permeability}
 \label{app:vertex}
-\todo{W3b. Derivation of Eq.~\eqref{eq:cubic}; relation to the conducting and dielectric liquid
-\cite{zubarev2001}; collocation check.}
+
+The magnetic field is $\bm H=-\nabla\phi$ with harmonic potentials in the fluid and in the
+vacuum, a continuous potential, and a continuous normal component of $\mu\bm H$ at the surface.
+Writing the potentials as the applied fields plus perturbations that decay away from the surface,
+and using the Dirichlet-to-Neumann operators $G(\zeta)$ of the lower and $G(-\zeta)$ of the upper
+half space, the perturbation $\xi$ of the potential at the surface obeys
+\begin{equation}
+[\mu_r\,G(\zeta)+G(-\zeta)]\,\xi=(H_i-H_o)\,G(-\zeta)\,\zeta ,
+\label{eq:transmission}
+\end{equation}
+where $H_i$ and $H_o$ are the applied fields inside and outside. The normal stress on the surface
+is $\tfrac12\mu_0(\mu_r-1)(\mu_r H_n^2+H_t^2)$, evaluated on the fluid side. Expanding
+$G(\pm\zeta)$~\cite{craig1993} and solving Eq.~\eqref{eq:transmission} order by order gives, at
+first order, the term $-A_m k$ of $L(k)$ and, at second order, a stress that is the functional
+derivative of $U_3=\beta U_3^\infty$ [Eq.~\eqref{eq:cubic}] when the field is expressed through
+$A_m$. All dependence of the cubic energy on the permeability at fixed $A_m$ is in the factor
+$\beta$.
+
+We checked this against a direct solution of the transmission problem by Rayleigh collocation for
+surfaces with two Fourier components: for $\mu_r=1.5$, $3$, and $20$ the difference between the
+collocation stress and the expansion to second order decreases as $\zeta^3$. For three critical
+modes, Eq.~\eqref{eq:hex}, the cubic energy per area is $-\Gamma R^3$ with $\Gamma=3\beta A_mk^2$.
+
+The limit $\mu_r\to\infty$ is the electrostatic problem of a perfectly conducting liquid in a
+normal electric field, with $A_m$ replaced by $E^2/4\pi$ in Gaussian units. The three-wave
+coefficient obtained from $U_3^\infty$ agrees with that of Zubarev and
+Zubareva~\cite{zubarev2001} for the conducting liquid, and for finite permeability with the
+quadratic coefficient of the amplitude equations of Friedrichs and Engel~\cite{friedrichs2001},
+whose parameter $\eta=\chi/(\chi+2)$ with $\chi=\mu_r-1$ equals $\beta$; we verified both
+numerically to $10^{-10}$.
 
 \section{Toy-model checks}
 \label{app:toy}
-\todo{W3b. Table III (leading-order check at three amplitudes); derivation of Eq.~\eqref{eq:soft};
-overdamped limit.}
+
+\subsection{Leading order}
+
+The conserved toy model, $\rho\,\partial_t^2\zeta=-\Gz\,\delta F/\delta\zeta$ with
+$F=\int d^2x\,[\tfrac12\zeta L\zeta-\tfrac{\gamma}{3}\zeta^3+\tfrac{g_4}{4}\zeta^4]$, has the
+flat-surface spectrum of the layer and local nonlinear terms. We use $\gamma=0.1$, $g_4=1$.
+Static hexagons are computed by Newton iteration on a $36\times36$ grid of the cell, and the Bloch
+problem is solved with $17^2$ plane waves. From the acoustic eigenvectors we extract the
+displacement $\bm u$ by projection on $\nabla\zeta_0$ and obtain the stiffness and the inertia
+separately. Table~\ref{tab:toy} compares them with Eqs.~\eqref{eq:lame}--\eqref{eq:speeds} on the
+stress-free lattice. The deviations grow with the amplitude, together with the softening of the
+$E_2$ mode; at $\eps\approx0.04$ the hexagons of this model become unstable.
+
+With the relaxational dynamics $\partial_t\zeta=-M(k)\,\delta F/\delta\zeta$ in place of the
+conservative one, the same elastic constants give phase diffusion with
+$D_T=M(k)L''/8$ and $D_L=3D_T$, both for a constant mobility and for the Stokes mobility
+$M=1/(2\rho\nu k)$ of Sec.~\ref{sec:viscous} (last two columns of Table~\ref{tab:toy}).
+
+\begin{table}
+\caption{\label{tab:toy}Conserved toy model on the stress-free lattice: ratios of the numerical
+values to the leading-order predictions, at $q=0.005$ along $\Gamma$-$M$. $D_T$ is for the
+relaxational dynamics with constant mobility.}
+\begin{ruledtabular}
+\begin{tabular}{llllllll}
+$\eps$ & $kR$ & $\mu$ & $\lambda$ & $m$ & $c_T^2$ & $c_L^2/c_T^2$ & $D_T$; $D_L/D_T$ \\ \hline
+0.005 & 0.034 & 0.9998 & 0.9992 & 1.0000 & 0.9998 & 2.999 & 0.9997; 2.999 \\
+0.01  & 0.045 & 0.9990 & 0.9987 & 1.0002 & 0.9988 & 3.000 & 0.9987; 3.000 \\
+0.02  & 0.061 & 0.9937 & 0.9972 & 1.0008 & 0.9929 & 3.004 & 0.9921; 3.004 \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\subsection{Strain-amplitude coupling}
+
+For the toy model the energy per area of the pattern
+$\zeta=\sum_j2R_j\cos\{\bm k_j\!\cdot\![\bm x-\bm u]\}$, with $R_j=R+r_j$ and local wave numbers
+$\kappa_j=|\bm k_j-\nabla(\bm k_j\!\cdot\!\bm u)|$, is
+\begin{align}
+f={}&\sum_jL(\kappa_j)R_j^2-4\gamma R_1R_2R_3\nonumber\\
+&+\frac{g_4}{4}\Big[6\sum_jR_j^4+24\sum_{i<j}R_i^2R_j^2\Big].
+\end{align}
+The static state obeys $L=2\gamma R-15g_4R^2$, with the saddle node at $R=\gamma/15g_4$. The second
+variation in the amplitudes gives
+\begin{equation}
+\kappa_A=60g_4R^2-4\gamma R,\qquad \kappa_E=8\gamma R-12g_4R^2 ,
+\end{equation}
+so that $\kappa_A$ vanishes at the saddle node and $\kappa_E$ at the instability toward stripes.
+The wave numbers change as
+$\kappa_j-k=-k\hat k_{ja}\hat k_{jb}\partial_au_b
++[|\bm\delta_j|^2-(\hat{\bm k}_j\!\cdot\!\bm\delta_j)^2]/2k$ with
+$\bm\delta_j=\nabla(\bm k_j\!\cdot\!\bm u)$. The first-order term couples to the amplitudes through
+$\sum_j2L'R\,r_j(\kappa_j-k)$; the second-order term, multiplied by $L'R^2$, is the contribution of
+the pre-stress to the frozen elastic energy and gives the terms in $L'$ of $c_{T,0}$ and
+$c_{L,0}$. Splitting $r_j$ and the strain into their $A_1$ and $E_2$ parts and minimizing over
+$r_j$ yields Eq.~\eqref{eq:soft} with the couplings~\eqref{eq:couplings}.
+
+Figure~\ref{fig:toyfold} compares Eq.~\eqref{eq:soft} with the Bloch eigenvalues on two pinned
+lattices. With the zone-center frequencies taken from the same Bloch calculation instead of the
+first-shell $\kappa_A$ and $\kappa_E$, the agreement is $2\times10^{-4}$ in $c_T^2$ and
+$3\times10^{-3}$ in $c_L^2$, except at the two states closest to the saddle node ($10^{-2}$). On
+the lattice pinned at $\kc$ at $\eps=0.02$, where $L'=-2\eps$, both squared speeds lie $0.115$ below
+the leading-order values, with $c_L^2-c_T^2$ unchanged: this is the $E_2$ term of
+Eq.~\eqref{eq:soft}.
 
 \begin{figure}
 \includegraphics{../figures/fig6_fold_softening.pdf}
@@ -608,11 +697,70 @@ distance to the line is $0.03$, at the point closest to the saddle node.}
 
 \section{Numerical details and convergence}
 \label{app:numerics}
-\todo{W3b. Resolutions, convergence tables, cross-checks between solvers.}
+
+\emph{Spectral solver.} The grid of the cell is free of aliasing for cubic terms; for the mapped
+variant it is oversampled by a factor $2.5$, and the linearization is the exact derivative of the
+discrete operators, which keeps the translation doublet at $\omega^2<10^{-8}$. For $\mu_r=1.5$
+the speeds at $n_{\max}=4$ and $5$ agree to $10^{-4}$. For $\mu_r=2$ at $\eps=0.2$, the highest
+state, $n_{\max}=5$, $6$, $7$, $8$ give $c_T/c_T^{(0)}=1.072$, $1.047$, $1.044$, $1.045$ and
+$c_L/c_T=1.706$, $1.727$, $1.730$, $1.731$, where $c_T^{(0)}$ is Eq.~\eqref{eq:speeds} at $k^*$;
+$k^*$ changes by $0.3\%$ from $n_{\max}=5$ to $6$. The stress-free wave number is found by
+Newton iteration on the energy per area or, near the saddle node, from a parabola through the
+energies at five wave numbers. The stress-free states of $\mu_r=2$ near the saddle node
+($n_{\max}=5$) agree with $n_{\max}=6$ to $0.5\%$ in $c_L$ at $\eps=-0.0296$. On the pinned lattice
+the position of the saddle node itself shifts by $2\times10^{-4}$ in $\eps$ between $n_{\max}=4$ and
+$5$; for this reason Fig.~\ref{fig:speeds}(b) uses $\wA$ and not $\eps$ as the abscissa, and the
+coefficient of $1/\wA^2$ changes by $9\%$ between the two resolutions.
+
+\emph{Collocation cell solver.} The linearization was checked against finite differences on a
+$2\times2$ supercell ($10^{-6}$). At $N=24$ the translation doublet has $\omega^2=3\times10^{-11}$
+for $\mu_r=1.5$ and $-2\times10^{-4}$ for $\mu_r=2$. For $\mu_r=3$ it is about $-0.03$, which is
+why the bands of that state are not shown; its speeds appear in Fig.~\ref{fig:speeds}(a) but do
+not enter the ranges quoted in the text.
+
+\emph{Boundary elements.} For exact harmonic test functions on the surface of the $\mu_r=2$
+hexagon the error of the Dirichlet-to-Neumann operator is $9\times10^{-4}$ and $3\times10^{-4}$ at
+$n=12$ and $16$ for $\eps=-0.02$, and $4\times10^{-3}$ and $1.4\times10^{-3}$ for $\eps=0.2$. The
+amplitude of the $\mu_r=2$ hexagon agrees with the mapped spectral solver to three digits. For
+$\mu_r=3$ the saddle node is at $\eps_{\rm sn}=-0.112$; the mapped spectral solver, which is not
+converged for this permeability, gives $-0.129$ and $-0.124$ at $n_{\max}=4$ and $6$. Speeds on
+the pinned lattice at $n=12$ and $16$ agree to $0.0011$ ($c_T$) and $0.0023$ ($c_L$) at three
+fields, and on the stress-free lattice at $\eps=-0.003$ to $0.3\%$.
+
+\emph{Cross-checks.} $\mu_r=1.5$: spectral solver at $\eps=-0.0022$, $c_T=0.493$, $c_L=0.844$; cell
+solver at $\eps=0$, $0.488$, $0.841$. $\mu_r=2$: spectral solver at $\eps=0.0026$, $0.474$, $0.797$;
+cell solver at $\eps=0$, $0.472$, $0.800$.
 
 \section{Ridge patterns}
 \label{app:ridge}
-\todo{W3b. Smectic elasticity of the ridge crystal; tension $kf'(k)$.}
+
+A pattern of parallel ridges, $\zeta_0=2R\cos kx$, breaks the translations along $x$ only and has
+one displacement $u$. Rotational invariance forbids a term $(\partial_yu)^2$ on the stress-free
+lattice, and the phase energy is that of a two-dimensional smectic,
+\begin{equation}
+f=\tfrac12B(\partial_xu)^2+\tfrac12\tau(\partial_yu)^2+\tfrac12K(\partial_y^2u)^2 .
+\end{equation}
+The steps of Sec.~\ref{sec:phase} give $B=L''k^2R^2$ and $m=2\rho k^2R^2/\Gz(k)$, hence
+\begin{equation}
+c^2=\frac{L''\Gz}{2\rho}=\frac{\sigma k}{\rho}
+\end{equation}
+across the ridges, four times $c_T^2$ of the hexagons, again without the amplitude. A modulation
+along the ridges changes the wave number only at second order, $|\bm k'|=k+q_y^2/2k$, so that
+$K=B/4k^2$ and
+\begin{equation}
+\omega^2=\frac{\tau}{m}\,q_y^2+\frac{q_y^4}{4k}
+\end{equation}
+for the deep layer. The tension is $\tau=kf'(k)$, with $f(k)$ the energy per area of the static
+ridges; it vanishes on the stress-free lattice, and dilated ridges ($\tau<0$) are unstable to a
+zigzag. With relaxational dynamics the same energy gives the phase operator of the
+Newell-Whitehead-Segel equation~\cite{newell1969,segel1969}.
+
+In the toy model on the stress-free lattice the ratio of $c^2$ to $\sigma k/\rho$ is $0.99992$,
+$0.99969$, and $0.99886$ at $kR=0.082$, $0.116$, and $0.165$ ($\gamma=0$), and the branch along the
+ridges follows $q_y^4/4k$ to $3\times10^{-3}$ up to $q_y=0.5$ (Fig.~\ref{fig:ridge}). The deviations
+are much smaller than for hexagons of the same amplitude, which have the soft $E_2$ mode nearby.
+On lattices off the stress-free wave number the measured tension agrees with $kf'(k)$ to
+$5\times10^{-4}$.
 
 \begin{figure}
 \includegraphics{../figures/fig7_ridge_dispersion.pdf}
