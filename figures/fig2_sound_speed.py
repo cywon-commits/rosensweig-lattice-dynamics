@@ -6,7 +6,7 @@ Points: nonlinear static hexagons (deep layer, linear magnetisation mu_r), three
                                                        data/dn_phonons_mu2_mapped_n6*.npz (mapped)
              bars: |c(nmax) - c(nmax - 1)|
   squares    real-space cell solver at eps = 0, stress-free lattice, c from elasticity and the
-             exact Goldstone mass   data/hex_bands_analysis_chi{0.5,1}_N24.json, data/hex_gamma_chi2.json
+             exact Goldstone mass   data/hex_bands_analysis_chi{0.5,1}_N24.json (mu_r = 1.5, 2)
              bars (chi = 0.5, 1): difference to the Bloch band slope
   triangles  boundary elements (BEM), mu_r = 3: open = lattice pinned at k_c (n = 16; thin line joins
              them), filled = stress-free lattice (n = 12)
@@ -59,10 +59,8 @@ def load(data=DATA):
         sT = 0.5 * (a["c_GM"][0] + a["c_GK"][0]); sL = 0.5 * (a["c_GM"][1] + a["c_GK"][1])
         rows.append(dict(mu=1 + chi, eps=0.0, R=b["R1"], cT=a["cT_elastic"], cL=a["cL_elastic"],
                          eT=abs(a["cT_elastic"] - sT), eL=abs(a["cL_elastic"] - sL), method="cell"))
-    a = json.load(open(os.path.join(data, "hex_gamma_chi2.json")))
-    b = json.load(open(os.path.join(data, "hex_bands_chi2_N30_gc.json")))
-    rows.append(dict(mu=3.0, eps=0.0, R=b["R1"], cT=a["cT_elastic"], cL=a["cL_elastic"],
-                     eT=0.0, eL=0.0, method="cell"))
+    # the cell-solver state of mu_r = 3 (hex_gamma_chi2.json) is not drawn: its translation mode is
+    # not converged (omega^2 = -0.03); the boundary-element values are used for mu_r = 3
     d = np.load(os.path.join(data, "bem_speeds_mu3_n16_p1.4.npz"), allow_pickle=True)
     col = {str(c): i for i, c in enumerate(d["cols"])}
     bem = {round(float(r[col["eps"]]), 4): dict(mu=3.0, eps=r[col["eps"]], R=r[col["R"]], cT=r[col["cT"]],

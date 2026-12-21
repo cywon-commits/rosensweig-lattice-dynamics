@@ -1,5 +1,25 @@
 # Manuscript change log (Paper I)
 
+## 2026-12-21 (third entry): abstract, introduction, discussion, conclusion (stage W4)
+
+Written: abstract (contains the confirmed key sentence), Sec. I Introduction, Sec. VIII
+Discussion (what can be measured; why the simple model works; range of validity; open points),
+Sec. IX Conclusion. Title kept: "Lattice dynamics of the Rosensweig spike crystal".
+Fig. 2(a): the cell-solver state of mu_r = 3 is no longer drawn; Sec. IV, V and Appendix C say so.
+New references (Crossref records, no notices): Goldman et al., PRL 90, 104302 (2003); Boyer and
+Falcon, PRL 103, 144501 (2009).
+
+Points for the author to check:
+- Physical estimates in the Discussion use rho = 1.2e3 kg/m^3, sigma = 0.03 N/m and viscosities
+  of 5 and 20 mPa s as round illustrative values, not a specific commercial fluid.
+- Introduction: the sentences on Goldman et al. (square pattern, particle-lattice description),
+  on Boyer and Falcon (melting of the spike lattice), on Richter and Barashenkov (localized
+  spikes), on Gollwitzer et al. and on Bohlius et al. rest on titles, abstracts and earlier notes;
+  these papers were not re-read in full for this draft. "To our knowledge the phonons of the spike
+  lattice have not been derived" rests on the search of 2026-12-12 (arXiv and open web).
+- The companion paper is mentioned twice without a reference.
+- Acknowledgments and funding are the only remaining placeholder.
+
 ## 2026-12-21 (second entry): appendices (stage W3b)
 
 Written: Appendix A (transmission problem, cubic energy = beta x conductor form, checks, relation

@@ -24,19 +24,69 @@
 \date{\today}
 
 \begin{abstract}
-\todo{W4: abstract. Key sentence: We show that the acoustic phonons of the Rosensweig spike
-crystal are phase modes whose stiffness and inertia both scale with the squared pattern amplitude,
-so that the sound speeds are fixed by the flat-surface spectrum alone. Nonlinear calculations find
-them within about 10\% of these values over a tenfold range of amplitude, away from the saddle
-node.}
+A ferrofluid in a normal magnetic field forms a hexagonal lattice of spikes, a two-dimensional
+crystal whose constituents are not particles. We ask what sets its sound speed. For a deep,
+inviscid layer we show that the acoustic phonons are phase modes whose stiffness and inertia both
+scale with the squared pattern amplitude, so that the sound speeds are fixed by the flat-surface
+spectrum alone: $c_T=\tfrac12(g\sigma/\rho)^{1/4}$ and $c_L=\sqrt3\,c_T$, independent of field,
+permeability, and amplitude at leading order. The inertia is that of the flow driven at the
+critical wave number, not the mass of the spikes. Nonlinear calculations with three independent
+solvers find the speeds within about 10\% of these values over a nearly tenfold range of
+amplitude, away from the saddle node of the hexagon branch. Near the saddle node, symmetry allows
+the dilation to couple to the soft breathing mode and the shear only to the amplitude doublet;
+accordingly the longitudinal speed softens, linearly in the inverse squared breathing frequency,
+while the transverse speed does not. With viscosity all acoustic branches obey one parameter-free
+equation in which propagation gives way to diffusion below
+$q_c=0.76\,\nu k_c^2/c$.
 \end{abstract}
 
 \maketitle
 
 %=====================================================================================
 \section{Introduction}
-\todo{W4. Question: a self-organized spike lattice is a crystal whose constituents are not
-particles; what sets its sound speed?}
+
+A layer of ferrofluid in a uniform magnetic field normal to its surface becomes unstable above
+a critical field and forms a static hexagonal lattice of spikes, the Rosensweig
+instability~\cite{cowley1967,gailitis1977}. The static pattern has been studied in detail. Its
+selection and its wave number follow from amplitude equations~\cite{friedrichs2001,bohlius2011},
+the shape of the surface has been compared quantitatively between experiment and
+computation~\cite{gollwitzer2007}, and single spikes can exist as localized states in the range
+where the flat surface and the lattice are both stable~\cite{richter2005}.
+
+The lattice breaks the translational symmetry of the plane, and in this sense it is a
+two-dimensional crystal. It is a crystal of an unusual kind: its lattice sites are not occupied by
+particles but by maxima of a field, and nothing is conserved per site. For patterns in dissipative
+media the consequences are well known. The broken translations appear as phases of the critical
+modes, and long-wave perturbations of these phases relax diffusively, with two diffusion
+constants for hexagons~\cite{lauzeral1993,sushchik1994,echebarria1998}. A lattice of ferrofluid
+spikes differs from these systems in one respect: the dynamics of the surface is that of an
+almost inviscid fluid, which is Hamiltonian~\cite{zakharov1968}. A displaced lattice should then
+not relax but oscillate, and the phase modes should be phonons with a sound speed. Collective
+dynamics of pattern lattices has been observed. In vertically vibrated granular layers the
+lattice dynamics of a square pattern was measured and described by a lattice of coupled
+particles~\cite{goldman2003}, and the spike lattice of a ferrofluid was found to
+melt~\cite{boyer2009}. To our knowledge the phonons of the spike lattice have not been derived
+from the equations of the fluid.
+
+The question of this paper is what sets the sound speed of such a crystal. A sound speed is a
+ratio of a stiffness and an inertia. The stiffness of a pattern is the energy cost of changing
+its local wave vectors and is known from the dissipative case. The inertia is not, and the
+obvious guess, the mass of the fluid in a spike, is wrong: the fluid does not move with the
+pattern. We show that the inertia is that of the potential flow which a moving pattern drives at
+its own wave number, that it is proportional to the squared amplitude as the stiffness is, and
+that the amplitude therefore cancels. At leading order the sound speeds depend neither on the
+field nor on the permeability nor on the height of the spikes. They are properties of the flat
+surface.
+
+We then ask how far this statement holds for real, strongly nonlinear spikes, and where it
+fails. Section~\ref{sec:model} states the model and the symmetry classification of the modes,
+Sec.~\ref{sec:phase} derives the elastic constants, the inertia, and the speeds, and
+Sec.~\ref{sec:methods} describes three independent numerical methods for the nonlinear static
+states and their phonons. Section~\ref{sec:nonlinear} compares the nonlinear speeds and bands
+with the leading-order result. Section~\ref{sec:fold} treats the optical modes and shows that
+the departures near the saddle node of the hexagon branch follow from a coupling between strain
+and amplitude that symmetry restricts. Section~\ref{sec:viscous} adds viscosity, and
+Sec.~\ref{sec:discussion} discusses what can be measured.
 
 %=====================================================================================
 \section{Model and symmetries}
@@ -247,8 +297,8 @@ series for $\mu_r=1.3$ and $1.5$ ($n_{\max}=5$) and the mapped variant for $\mu_
 
 (ii) \emph{Collocation cell solver.} An independently written code solves the field equations in
 surface-following layers above and below the interface by symmetry-reduced collocation on an
-$N\times N$ grid of the cell, with $N=24$ (and $N=30$ for $\mu_r=3$). It is used at the critical
-field, $\eps=0$, for $\mu_r=1.5$, $2$, and $3$.
+$N\times N$ grid of the cell, with $N=24$. It is used at the critical field, $\eps=0$, for $\mu_r=1.5$ and $2$; for
+$\mu_r=3$ it is not converged (Sec.~\ref{sec:nonlinear}).
 
 (iii) \emph{Boundary elements.} For $\mu_r=3$ the spikes are narrow (the height of the tip is
 more than ten times $R$), and the Fourier representation converges slowly. Here the
@@ -367,8 +417,8 @@ solver give $c_T=0.474$, $0.472$ and $c_L=0.797$, $0.800$; for $\mu_r=2$ at $\ep
 lattice the boundary elements and the spectral solver differ by $0.3\%$ in $c_T$ and $0.8\%$ in $c_L$. The exception
 is $\mu_r=3$ at the critical field, where the cell solver gives $c_L=0.766$ and the boundary
 elements $0.809$ on two meshes that agree to $0.3\%$. In the cell solver the translation mode of
-this state is not converged (its $\omega^2$ is about $-0.03$ instead of zero), and we take the
-boundary-element value.
+this state is not converged (its $\omega^2$ is about $-0.03$ instead of zero); we use the
+boundary-element values and do not show the cell-solver state.
 
 \begin{figure}
 \includegraphics{../figures/fig3_bands.pdf}
@@ -571,15 +621,69 @@ the viscous problem on the nonlinear states of Sec.~\ref{sec:nonlinear}.
 
 %=====================================================================================
 \section{Discussion}
-\todo{W4. Measurable predictions (speed independent of field in a deep layer; tracer speed ratio
-$\sqrt3\kc R$; propagation window from $Q_c$); range of validity ($\mu_r$, depth, linear
-magnetization); what distinguishes the particle picture; finite depth: one sentence.}
+\label{sec:discussion}
+
+\emph{What can be measured.} For a ferrofluid with $\rho=1.2\times10^3$~kg/m$^3$ and
+$\sigma=0.03$~N/m the critical wavelength is $1.0$~cm, and Eq.~\eqref{eq:cT} gives
+$c_T=6.3$~cm/s and $c_L=10.8$~cm/s. Three properties distinguish the phase picture from a picture
+of spikes as particles. First, in a deep layer the speeds do not change when the field is raised
+and the spikes grow; a particle picture with the same elastic constants gives $c\propto R^{1/2}$
+(Fig.~\ref{fig:speeds}). Second, $c_L/c_T$ stays close to $\sqrt3$. Third, the fluid at the surface
+moves with $\sqrt3\,kR$ times the speed of the pattern, which tracer particles on the surface
+could show. The departures from field independence are themselves structured: they are confined
+to the neighborhood of the saddle node, and there they affect the longitudinal speed and leave
+the transverse one, as Eq.~\eqref{eq:soft} requires.
+
+Viscosity limits the observation to short enough waves. With Eq.~\eqref{eq:qc} and a viscosity
+of $5$~mPa\,s, transverse phonons propagate for wavelengths below $32$~cm, which is $27$ lattice
+constants; for $20$~mPa\,s the limit is $8$~cm, or $7$ lattice constants. Longitudinal phonons
+propagate up to wavelengths larger by $\sqrt3$. Longer waves diffuse, with $D_T=12$ and
+$3$~cm$^2$/s in the two cases. A container of ten to twenty lattice constants filled with a fluid
+of low viscosity is thus inside the propagating regime, and a more viscous fluid is not. These
+numbers use Eq.~\eqref{eq:universal}, which has been tested in the toy model only.
+
+\emph{Why the simple model works.} The leading-order result rests on the first shell of Fourier
+modes, yet the nonlinear speeds stay close to it for spikes several times higher than the
+first-shell amplitude. The reason is visible in Eq.~\eqref{eq:speeds}: stiffness and inertia are
+both quadratic forms of the same displacement field $\nabla\zeta_0$, weighted by $L''$ and by
+$\Gz^{-1}$. Higher harmonics of the pattern change both sums, but in the same direction, and the
+ratio is much less sensitive than either. The same structure explains the ridge pattern
+(Appendix~\ref{app:ridge}), where no soft amplitude mode is nearby and the agreement is better
+still.
+
+\emph{Range of validity.} The results are for a deep layer, a linear magnetization law, and
+relative permeabilities up to 3. In a layer of finite depth $h$ the hydrodynamic response becomes
+$\Gz=k\tanh kh$ and the magnetic term of $L$ depends on $kh$, so that $\kc$ and with it the speeds
+of Eq.~\eqref{eq:speeds} acquire a dependence on the field; we have not computed this case. For
+larger permeability the spikes become narrow and our solvers did not reach the stable branch; a
+nonlinear magnetization law, which real ferrofluids have, limits the growth of the spikes and
+would have to be included there. The lattice wave number is a further variable of an experiment.
+We have given results for the stress-free lattice and for the lattice pinned at $\kc$; a lattice
+that formed at one field and is observed at another is closer to the pinned case, and it is
+there that the softening of the longitudinal speed is largest.
+
+\emph{Open points.} Three questions are left open by this work: the coupling constant $g_A$ of the
+ferrofluid in closed form, which requires the quartic coefficient away from $\kc$; the reason why,
+on the stress-free lattice at $\mu_r=3$, both speeds decrease together toward the saddle node;
+and whether the hexagon branch has an interval above the saddle node that is unstable to
+long-wave compression. The band structure away from the zone center, in particular the
+degeneracies at the zone corner, is treated in a companion paper.
 
 \section{Conclusion}
-\todo{W4.}
+
+The spike lattice of a ferrofluid has acoustic phonons, and their speeds are set by the flat
+surface: by the curvature of its spectrum at the critical wave number, which gives the
+stiffness, and by its hydrodynamic response at that wave number, which gives the inertia. Both
+are proportional to the squared amplitude of the pattern, and the amplitude cancels. Nonlinear
+calculations confirm this within about $10\%$ over a nearly tenfold range of amplitude. The
+exceptions lie near the saddle node of the hexagon branch, where the soft breathing mode lowers
+the longitudinal speed and, by symmetry, not the transverse one. With viscosity the phonons
+follow a single parameter-free equation and propagate above a wave number proportional to the
+viscosity. The crystal is thus elastic like any hexagonal pattern and inertial like the surface
+of the fluid it is made of.
 
 \begin{acknowledgments}
-\todo{W4.}
+\todo{Acknowledgments and funding: to be supplied by the author.}
 \end{acknowledgments}
 
 \appendix
@@ -715,8 +819,7 @@ coefficient of $1/\wA^2$ changes by $9\%$ between the two resolutions.
 \emph{Collocation cell solver.} The linearization was checked against finite differences on a
 $2\times2$ supercell ($10^{-6}$). At $N=24$ the translation doublet has $\omega^2=3\times10^{-11}$
 for $\mu_r=1.5$ and $-2\times10^{-4}$ for $\mu_r=2$. For $\mu_r=3$ it is about $-0.03$, which is
-why the bands of that state are not shown; its speeds appear in Fig.~\ref{fig:speeds}(a) but do
-not enter the ranges quoted in the text.
+why neither the bands nor the speeds of that state are shown.
 
 \emph{Boundary elements.} For exact harmonic test functions on the surface of the $\mu_r=2$
 hexagon the error of the Dirichlet-to-Neumann operator is $9\times10^{-4}$ and $3\times10^{-4}$ at
