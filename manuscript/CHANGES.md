@@ -1,5 +1,16 @@
 # Manuscript change log (Paper I)
 
+## 2026-12-23 (fourth entry): sentence on g_A from the fourth-order energy (N6)
+
+Sec. VI, after the paragraph on the fourth-order expansion: for mu_r = 1.5, g_A evaluated from the
+energy of Friedrichs and Engel, Eq. (30), at the nine computed stress-free states; fit
+c_L^2 = a + a_1 R - s g_A^2/omega_A1^2 gives s = 1.01 (c_T^2: s = -0.03), with the caveat that the
+fourth-order energy puts the saddle node at eps = -0.0081 instead of -0.0070. Approved by the
+author on 2026-12-23. `manuscript/main.pdf` is the REVTeX 4.2 build of this state (13 pages, no
+errors, no undefined references, no overfull boxes).
+Note: this entry and the W8 entry below were written by two sessions working on the branch at the
+same time; the layout fixes kept are those of the W8 entry.
+
 ## 2026-12-23 (third entry): typeset with REVTeX 4.2 (stage W8)
 
 Compiled with the REVTeX 4.2 distribution of 2023-05-30 supplied by the author (class, .rtx and
@@ -113,7 +124,7 @@ Changes made because of the sources:
    above chi = 0.56 within the fourth-order theory; experiments see hexagons at mu_r = 3.2 and
    chi = 0.69); measured saddle node eps_sn = -0.20 for mu_r = 3.2 in a 3 mm dish (R&B).
 
-New calculation, reported and NOT yet in the manuscript (N6): with d^2f/dR dk taken from F&E
+New calculation (N6; added to Sec. VI later the same day, see the fourth entry): with d^2f/dR dk taken from F&E
 Eq. (30), the coupling g_A^2 at the nine stress-free states of mu_r = 1.5 is 7e-6 ... 6e-4 (4 % of
 the cubic-vertex-only value at the state nearest the saddle node). A fit
 c_L^2 = a + a_1 R - s g_A^2/omega_A1^2 with the measured omega_A1 gives s = 1.006 (residual 1.0e-3;
