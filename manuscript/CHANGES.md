@@ -1,5 +1,9 @@
 # Manuscript change log (Paper I)
 
+Working rule (author, 2026-12-23): Paper I is edited from one chat only (the one that wrote
+stages W1-W8). Other chats do not commit to `manuscript/`; an adversarial review (R5) delivers
+comments, not commits.
+
 ## 2026-12-23 (fourth entry): sentence on g_A from the fourth-order energy (N6)
 
 Sec. VI, after the paragraph on the fourth-order expansion: for mu_r = 1.5, g_A evaluated from the
