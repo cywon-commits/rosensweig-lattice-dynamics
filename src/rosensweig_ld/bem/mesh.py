@@ -384,3 +384,42 @@ def fe_operators(mesh, nq=3):
     Mc = csc_matrix(Nm.T @ (Nm.multiply(w[:, None])))
     mesh._fe = dict(Gx=Gx, Gy=Gy, GxT=Gx.T.tocsr(), GyT=Gy.T.tocsr(), w=w, Mc=Mc, Mlu=splu(Mc))
     return mesh._fe
+
+
+def interpolate(mesh, values, xy, k=16):
+    """P2 interpolation of nodal `values` (N, or N x K) of a periodic mesh at points xy (P x 2);
+    used to transfer a state between meshes (e.g. to a mesh graded more strongly to the tip)."""
+    from scipy.spatial import cKDTree
+    X = mesh.elem_xy
+    if not hasattr(mesh, "_ctree"):
+        mesh._ctree = cKDTree(X[:, :3].mean(1))
+    tree = mesh._ctree
+    values = np.asarray(values)
+    xy = np.atleast_2d(np.asarray(xy, float))
+    red, _ = mesh.lat.reduce(xy)
+    a = mesh.lat.a
+    shifts = np.array([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]]) @ a
+    out = np.full((len(xy),) + values.shape[1:], np.nan)
+    todo = np.ones(len(xy), bool)
+    for sh in shifts:
+        if not todo.any():
+            break
+        idx = np.where(todo)[0]
+        p = red[idx] + sh
+        _, cand = tree.query(p, k=min(k, mesh.Ne))
+        for j in range(cand.shape[1]):
+            e = cand[:, j]
+            v0, v1, v2 = X[e, 0], X[e, 1], X[e, 2]
+            A = np.stack([v1 - v0, v2 - v0], -1)               # P x 2 x 2 (columns)
+            uv = np.linalg.solve(A, (p - v0)[..., None])[..., 0]
+            u, v = uv[:, 0], uv[:, 1]
+            ok = (u >= -1e-9) & (v >= -1e-9) & (u + v <= 1 + 1e-9) & todo[idx]
+            if not ok.any():
+                continue
+            Nsh, _, _ = p2_shape(u[ok], v[ok])
+            vals = values[mesh.elem_dof[e[ok]]]                 # n x 6 (x K)
+            out[idx[ok]] = np.einsum("pa,pa...->p...", Nsh, vals)
+            todo[idx[ok]] = False
+    if todo.any():
+        raise ValueError(f"{todo.sum()} points not located in the mesh")
+    return out

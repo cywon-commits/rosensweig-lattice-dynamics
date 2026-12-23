@@ -189,3 +189,17 @@ def test_fe_tension_stiff_at_grid_scale():
     Dxx, _, Dyy = hessian_operator(m)
     Ls = -np.asarray(((Dxx + Dyy) @ E))[rep]
     assert w[-1] > 3 * np.linalg.eigvals(Ls).real.max()
+
+
+def test_interpolate_between_meshes():
+    """P2 transfer of a periodic field between differently graded meshes, any point."""
+    from rosensweig_ld.bem.mesh import interpolate
+    a, b = HexMesh(12, 1.4), HexMesh(10, 2.0)
+    G = np.array([[1, 0], [-0.5, np.sqrt(3) / 2], [0.5, np.sqrt(3) / 2]])
+
+    def f(xy):
+        return sum(np.cos(xy @ g) for g in G)
+
+    assert np.abs(interpolate(a, f(a.xy), b.xy) - f(b.xy)).max() < 3e-3
+    pts = np.random.default_rng(0).uniform(-20, 20, (200, 2))
+    assert np.abs(interpolate(a, f(a.xy), pts) - f(pts)).max() < 3e-3
