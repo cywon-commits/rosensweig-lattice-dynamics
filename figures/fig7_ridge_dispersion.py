@@ -42,9 +42,9 @@ def make_figure(data=DATA):
     ax.set_xlim(1.6e-3, 0.62); ax.set_ylim(1e-10, 1)
     ax.set_xlabel(r"Wave number $q$")
     ax.set_ylabel(r"Squared frequency $\omega^2$")
-    ax.text(0.012, 6e-4, "across ridges,\n" + r"$\omega^2 = k_p q^2$", color=style.DATA, fontsize=7,
+    ax.text(0.012, 6e-4, "across ridges,\n" + r"$\omega^2 = k q^2$", color=style.DATA, fontsize=7,
             ha="right", va="bottom")
-    ax.text(0.03, 1.2e-9, "along ridges,\n" + r"$\omega^2 = q^4/4k_p$", color=style.ACCENT, fontsize=7,
+    ax.text(0.03, 1.2e-9, "along ridges,\n" + r"$\omega^2 = q^4/4k$", color=style.ACCENT, fontsize=7,
             ha="left", va="bottom")
     return fig
 

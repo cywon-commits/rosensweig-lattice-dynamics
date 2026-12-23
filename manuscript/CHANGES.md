@@ -4,6 +4,32 @@ Working rule (author, 2026-12-23): Paper I is edited from one chat only (the one
 stages W1-W8). Other chats do not commit to `manuscript/`; an adversarial review (R5) delivers
 comments, not commits.
 
+## 2026-12-23 (fifth entry): consistency, figures on the compiled pages, style
+
+Consistency after the narrowing of the claim (stiffness mechanism credited to Domino et al. and to
+the dissipative phase equation): abstract and conclusion checked against Secs. III-VII; the
+conclusion now says "find the speeds within about 10 % of these values" (verb of the numerical
+grade) instead of "confirm this". Claims table of outline.md updated (C2a, C2b, C3, C5a).
+Text against tables: Fig. 5 caption k_c R = 0.034 (was 0.033; Table III); caption of Table II says
+that the stress-free branch extends below the pinned saddle node (its eps range starts at
+-0.0308, eps_sn = -0.0304); "about" added to the phonon frequencies at q = k_c/2 (linear
+dispersion used close to the zone boundary).
+Methods: "Each code reproduces the flat spectrum and the cubic coefficient" was more than was
+tested; now: the spectral code does, the other two are validated against it on common states.
+Figures on the compiled pages (100 % size): all seven read; Fig. 2 moved to the end of Sec. III,
+where it is first cited (now on the same page); labels of Figs. 6 and 7 changed from k_p to k, the
+symbol of the text; Table I reworded so that no cell breaks inside a word.
+Header comments of main.tex updated; title no longer marked provisional.
+
+Not obtained: Gollwitzer et al. 2007 (not on arXiv, publisher page not readable from here), Lamb,
+Lauzeral et al., Sushchik & Tsimring, Newell & Whitehead, Segel. What the text takes from them:
+Gollwitzer - one clause of the Introduction (title level); Lamb - the viscous response used in
+Sec. VII (its limits nu -> 0 and weak damping were checked by hand, and the resulting equation
+against 82 numerical roots); Lauzeral, Sushchik - attributions that Echebarria & Perez-Garcia
+confirm; Newell & Whitehead, Segel - the name of the equation in Appendix D.
+
+Left for the author: acknowledgments and funding; reference for the companion paper; author list.
+
 ## 2026-12-23 (fourth entry): sentence on g_A from the fourth-order energy (N6)
 
 Sec. VI, after the paragraph on the fourth-order expansion: for mu_r = 1.5, g_A evaluated from the

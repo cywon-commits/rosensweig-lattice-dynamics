@@ -63,9 +63,9 @@ def make_figure(data=DATA):
     ax.text(4.3e-3, 0.80, "longitudinal", color=style.ACCENT, fontsize=7, ha="right", va="bottom")
     ax.text(4.3e-3, 0.065, "transverse", color=style.DATA, fontsize=7, ha="right", va="bottom")
     from matplotlib.lines import Line2D
-    h = [Line2D([], [], color="k", lw=1.0, ls="-", marker="s", ms=3.4, label=r"$k_p = 1.01$"),
+    h = [Line2D([], [], color="k", lw=1.0, ls="-", marker="s", ms=3.4, label=r"$k = 1.01$"),
          Line2D([], [], color="k", lw=1.0, ls=ls[1.02], marker="s", ms=3.4, mfc="white", mew=0.7,
-                label=r"$k_p = 1.02$")]
+                label=r"$k = 1.02$")]
     ax.legend(handles=h, loc="lower right", handlelength=2.6, title="points: Bloch; lines: formula",
               title_fontsize=7, alignment="left")
     return fig
