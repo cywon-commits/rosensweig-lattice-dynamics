@@ -48,10 +48,12 @@ $q_c=0.76\,\nu k_c^2/c$.
 A layer of ferrofluid in a uniform magnetic field normal to its surface becomes unstable above
 a critical field and forms a static hexagonal lattice of spikes, the Rosensweig
 instability~\cite{cowley1967,gailitis1977}. The static pattern has been studied in detail. Its
-selection and its wave number follow from amplitude equations~\cite{friedrichs2001,bohlius2011},
+selection and its wave number follow from the minimization of the energy of the
+surface~\cite{gailitis1977,friedrichs2001}, amplitude equations have been derived from the
+hydrodynamic equations~\cite{bohlius2011},
 the shape of the surface has been compared quantitatively between experiment and
-computation~\cite{gollwitzer2007}, and single spikes can exist as localized states in the range
-where the flat surface and the lattice are both stable~\cite{richter2005}.
+computation~\cite{gollwitzer2007}, and single spikes exist as stable localized states in the hysteretic range, where the flat
+surface and the lattice are both stable~\cite{richter2005}.
 
 The lattice breaks the translational symmetry of the plane, and in this sense it is a
 two-dimensional crystal. It is a crystal of an unusual kind: its lattice sites are not occupied by
@@ -60,12 +62,13 @@ media the consequences are well known. The broken translations appear as phases 
 modes, and long-wave perturbations of these phases relax diffusively, with two diffusion
 constants for hexagons~\cite{lauzeral1993,sushchik1994,echebarria1998}. A lattice of ferrofluid
 spikes differs from these systems in one respect: the dynamics of the surface is that of an
-almost inviscid fluid, which is Hamiltonian~\cite{zakharov1968}. A displaced lattice should then
+almost inviscid fluid, which is Hamiltonian~\cite{zakharov1968,richter2005}. A displaced lattice should then
 not relax but oscillate, and the phase modes should be phonons with a sound speed. Collective
 dynamics of pattern lattices has been observed. In vertically vibrated granular layers the
-lattice dynamics of a square pattern was measured and described by a lattice of coupled
-particles~\cite{goldman2003}, and the spike lattice of a ferrofluid was found to
-melt~\cite{boyer2009}. To our knowledge the phonons of the spike lattice have not been derived
+transverse modes of a square pattern and their dispersion relation were measured and described
+by a lattice of harmonically coupled elements~\cite{goldman2003}, and the spike lattice of a
+ferrofluid was found to melt under horizontal vibration when the displacement of the spikes
+reaches a fixed fraction of the lattice wavelength~\cite{boyer2009}. To our knowledge the phonons of the spike lattice have not been derived
 from the equations of the fluid.
 
 The question of this paper is what sets the sound speed of such a crystal. A sound speed is a
@@ -114,21 +117,23 @@ $\psi$ at linear order gives, for each Fourier mode,
 L(k)=\rho g+\sigma k^2-A_m k ,
 \label{eq:flat}
 \end{equation}
-the dispersion relation of Cowley and Rosensweig~\cite{cowley1967}. The magnetic coefficient
-$A_m$ grows with the square of the magnetization. The flat surface is unstable when the minimum
+the dispersion relation of Cowley and Rosensweig~\cite{cowley1967}. The magnetic coefficient is
+$A_m=\mu_0\mu_rM^2/(\mu_r+1)$, with $M$ the magnetization of the flat layer; it grows with the
+square of the applied field $H$. The flat surface is unstable when the minimum
 of $L$ becomes negative, which happens at the wave number $\kc=\sqrt{\rho g/\sigma}$ for
 $A_m=2\sqrt{\rho g\sigma}$. We measure the field by
 \begin{equation}
-A_m=2\sqrt{\rho g\sigma}\,(1+\eps),
+A_m=2\sqrt{\rho g\sigma}\,(1+\eps),\qquad \eps=(H/H_c)^2-1 ,
 \end{equation}
-and use units in which $\rho=g=\sigma=1$, so that $\kc=1$ and speeds are in units of
+the control parameter of Ref.~\cite{friedrichs2001}, and use units in which $\rho=g=\sigma=1$, so that $\kc=1$ and speeds are in units of
 $(g\sigma/\rho)^{1/4}$. Two properties of $L$ enter all leading-order results below: its
 curvature $L''=2\sigma$, which does not depend on the field, and its slope
 $L'(k)=2\sigma k-A_m$, which vanishes at $k=\kc(1+\eps)$.
 
 Beyond linear order only the magnetic energy has a cubic term. For $\mu_r\to\infty$ it is
 $U_3^{\infty}=(A_m/2)\int d^2x\,\zeta\,[\,|\nabla\zeta|^2-(|D|\zeta)^2\,]$, with $|D|$ the multiplier
-$k$, and for finite permeability
+$k$, the cubic energy of a conducting liquid in an electric field~\cite{zubarev2001}, and for
+finite permeability
 \begin{equation}
 U_3=\beta\,U_3^{\infty},\qquad \beta=\frac{\mu_r-1}{\mu_r+1}
 \label{eq:cubic}
@@ -224,7 +229,9 @@ $u_{ab}=\tfrac12(\partial_a u_b+\partial_b u_a)$ and
 The equality $\lambda=\mu$ is the statement that each of the three plane waves responds only to
 the change of its own wave number. It gives a two-dimensional Poisson ratio of $1/3$ and is the
 static counterpart of the ratio $3$ between the longitudinal and transverse phase diffusion
-constants of dissipative hexagonal patterns~\cite{lauzeral1993,echebarria1998}.
+constants of dissipative hexagonal patterns at the critical wave
+number~\cite{lauzeral1993,echebarria1998}, whose linear phase equation has the form of the
+equation of an isotropic elastic solid~\cite{echebarria1998}.
 
 \subsection{Inertia}
 
@@ -333,7 +340,9 @@ calculation that does not involve the magnetic problem we use a conserved toy mo
 $\rho\,\partial_t^2\zeta=-\Gz\,\delta F/\delta\zeta$ with
 $F=\int d^2x\,[\tfrac12\zeta L\zeta-\tfrac{\gamma}{3}\zeta^3+\tfrac{g_4}{4}\zeta^4]$, for which
 Eqs.~\eqref{eq:lame}--\eqref{eq:speeds} hold to $2\times10^{-4}$ at $kR=0.03$
-(Appendix~\ref{app:toy}). Where two solvers reach the same state they agree to within $1\%$ in
+(Appendix~\ref{app:toy}). A conservative equation of the Swift-Hohenberg type was used before as
+a qualitative model of the ferrofluid surface~\cite{richter2005}; the toy model differs from it
+by the spectrum $L$ and the factor $\Gz$ of the layer. Where two solvers reach the same state they agree to within $1\%$ in
 $c_T$ and $c_L$, with one exception discussed in Sec.~\ref{sec:nonlinear}.
 
 We searched $\mu_r=1.3$, $1.5$, $2$, and $3$, from the saddle node of the hexagon branch up to
@@ -519,6 +528,16 @@ stays finite, so that only the longitudinal speed is singular; the transverse sp
 there. At an instability of hexagons toward stripes, where $\wE\to0$, both squared speeds would
 fall by the same amount.
 
+Equation~\eqref{eq:soft} is the conservative counterpart of a known result for dissipative
+hexagons. The phase diffusion constants obtained from amplitude equations by Echebarria and
+P\'erez-Garc\'{\i}a~\cite{echebarria1998} have the same structure: off the critical wave number
+both are reduced by a term inversely proportional to the stiffness of the amplitude doublet, and
+the longitudinal one by a further term inversely proportional to the stiffness of the breathing
+mode; gradient terms of the quadratic nonlinearity, which correspond to the wave-number
+dependence of $\Gamma$, add to the latter. With inertia, the diffusion constants become squared
+speeds and the stiffnesses become the squared zone-center frequencies, which are measurable
+separately.
+
 In the toy model of Sec.~\ref{sec:methods} the cubic and quartic coefficients are constants, and
 $\partial^2 f/\partial R\,\partial k=6L'R$. Both couplings are then proportional to $L'(k)$ and
 vanish on the stress-free lattice, where the toy model indeed shows $c_L^2/c_T^2=3.000$ down to
@@ -528,9 +547,12 @@ $c_T^2$ and $3\times10^{-3}$ for $c_L^2$ (Appendix~\ref{app:toy}, Fig.~\ref{fig:
 
 In the ferrofluid the nonlinear coefficients depend on the wave number; the cubic coefficient
 is $\Gamma\propto k^2$. The coupling $g_A$ therefore does not vanish on the stress-free lattice.
-We have not derived $g_A$ in closed form, because near the saddle node the wave-number
-dependence of the quartic coefficient enters $\partial^2 f/\partial R\,\partial k$ at the same order
-as that of the cubic one. The structure of Eq.~\eqref{eq:soft} can be tested without it.
+Near the saddle node the wave-number dependence of the quartic coefficient enters
+$\partial^2 f/\partial R\,\partial k$ at the same order as that of the cubic one, and the two
+largely cancel. For the deep layer the energy of hexagons is known to fourth order in the
+amplitude with its dependence on $k$~\cite{friedrichs2001}; this expansion applies for
+$\mu_r<2.05$, where its quartic coefficient is positive. For larger permeability no closed form
+of $g_A$ is available. The structure of Eq.~\eqref{eq:soft} can be tested without it.
 
 \subsection{Longitudinal softening in the ferrofluid}
 
@@ -556,7 +578,8 @@ boundary-element calculation without an explanation.
 
 On a pinned lattice Eq.~\eqref{eq:soft} allows $c_L^2$ to pass through zero before the saddle node
 is reached, which would be a long-wave instability against compression, the conservative
-counterpart of the longitudinal phase instability of hexagons~\cite{lauzeral1993,sushchik1994}.
+counterpart of the longitudinal phase instability of
+hexagons~\cite{lauzeral1993,sushchik1994,echebarria1998}.
 The toy model has such an interval (Fig.~\ref{fig:toyfold}). For the ferrofluid the straight line
 of Fig.~\ref{fig:speeds}(b) extrapolates to $c_L^2=0$ at a finite $\wA$, but we have not computed
 a state in that interval, and whether it exists is open.
@@ -623,24 +646,27 @@ the viscous problem on the nonlinear states of Sec.~\ref{sec:nonlinear}.
 \section{Discussion}
 \label{sec:discussion}
 
-\emph{What can be measured.} For a ferrofluid with $\rho=1.2\times10^3$~kg/m$^3$ and
-$\sigma=0.03$~N/m the critical wavelength is $1.0$~cm, and Eq.~\eqref{eq:cT} gives
-$c_T=6.3$~cm/s and $c_L=10.8$~cm/s. Three properties distinguish the phase picture from a picture
-of spikes as particles. First, in a deep layer the speeds do not change when the field is raised
-and the spikes grow; a particle picture with the same elastic constants gives $c\propto R^{1/2}$
+\emph{What can be measured.} As an example we take the aqueous ferrofluid of the melting
+experiment of Boyer and Falcon~\cite{boyer2009}, with $\rho=1324$~kg/m$^3$, $\sigma=0.059$~N/m, a
+susceptibility of $0.69$, and a viscosity close to that of water, in a layer $2$~cm deep
+($\kc h=9$). The critical wavelength is $1.3$~cm, and Eq.~\eqref{eq:cT} gives $c_T=7.2$~cm/s and
+$c_L=12.5$~cm/s; a phonon with $q=\kc/2$ has a frequency of $2.7$~Hz (transverse) or $4.7$~Hz
+(longitudinal). Three properties distinguish the phase picture from a picture of spikes as
+particles. First, in a deep layer the speeds do not change when the field is raised and the
+spikes grow; a particle picture with the same elastic constants gives $c\propto R^{1/2}$
 (Fig.~\ref{fig:speeds}). Second, $c_L/c_T$ stays close to $\sqrt3$. Third, the fluid at the surface
 moves with $\sqrt3\,kR$ times the speed of the pattern, which tracer particles on the surface
 could show. The departures from field independence are themselves structured: they are confined
 to the neighborhood of the saddle node, and there they affect the longitudinal speed and leave
 the transverse one, as Eq.~\eqref{eq:soft} requires.
 
-Viscosity limits the observation to short enough waves. With Eq.~\eqref{eq:qc} and a viscosity
-of $5$~mPa\,s, transverse phonons propagate for wavelengths below $32$~cm, which is $27$ lattice
-constants; for $20$~mPa\,s the limit is $8$~cm, or $7$ lattice constants. Longitudinal phonons
-propagate up to wavelengths larger by $\sqrt3$. Longer waves diffuse, with $D_T=12$ and
-$3$~cm$^2$/s in the two cases. A container of ten to twenty lattice constants filled with a fluid
-of low viscosity is thus inside the propagating regime, and a more viscous fluid is not. These
-numbers use Eq.~\eqref{eq:universal}, which has been tested in the toy model only.
+Viscosity limits the observation to short enough waves. For the fluid above, Eq.~\eqref{eq:qc}
+places the end of propagation of transverse phonons at a wavelength of $3.6$~m, far beyond the
+size of a container, and the decay rate $2\nu\kc^2=0.33$~s$^{-1}$ is small compared with the
+frequencies; phonons are then underdamped at all accessible wavelengths. The limit is
+proportional to the viscosity: for a fluid twenty times more viscous it falls to $18$~cm, about
+twelve lattice constants, and longer waves diffuse [Eq.~\eqref{eq:diff}]. These numbers use
+Eq.~\eqref{eq:universal}, which has been tested in the toy model only.
 
 \emph{Why the simple model works.} The leading-order result rests on the first shell of Fourier
 modes, yet the nonlinear speeds stay close to it for spikes several times higher than the
@@ -652,18 +678,34 @@ ratio is much less sensitive than either. The same structure explains the ridge 
 still.
 
 \emph{Range of validity.} The results are for a deep layer, a linear magnetization law, and
-relative permeabilities up to 3. In a layer of finite depth $h$ the hydrodynamic response becomes
+relative permeabilities up to 3, for fields up to $\eps=0.2$. The static problem depends little
+on the depth once the layer is deeper than the critical wavelength, and the linear law is within
+a few percent of the measured one for the fluids considered in Ref.~\cite{friedrichs2001}. In a
+layer of finite depth $h$ the hydrodynamic response becomes
 $\Gz=k\tanh kh$ and the magnetic term of $L$ depends on $kh$, so that $\kc$ and with it the speeds
-of Eq.~\eqref{eq:speeds} acquire a dependence on the field; we have not computed this case. For
+of Eq.~\eqref{eq:speeds} acquire a dependence on the field; we have not computed this case.
+Thin layers also enlarge the hysteresis~\cite{friedrichs2001}: a fluid with $\mu_r=3.2$ in a dish
+$3$~mm deep has its saddle node at $\eps_{\rm sn}=-0.20$~\cite{richter2005}, to be compared with
+$-0.11$ for the deep layer with $\mu_r=3$ (Table~\ref{tab:speeds}). For
 larger permeability the spikes become narrow and our solvers did not reach the stable branch; a
 nonlinear magnetization law, which real ferrofluids have, limits the growth of the spikes and
 would have to be included there. The lattice wave number is a further variable of an experiment.
-We have given results for the stress-free lattice and for the lattice pinned at $\kc$; a lattice
-that formed at one field and is observed at another is closer to the pinned case, and it is
-there that the softening of the longitudinal speed is largest.
+We have given results for the stress-free lattice and for the lattice pinned at $\kc$. When the
+field is changed slowly the pattern is reported to keep the critical wave number, and to take a
+smaller one after a jump of the field~\cite{friedrichs2001}; the pinned case is thus the usual
+one, and it is there that the softening of the longitudinal speed is largest.
+
+We have imposed the hexagonal lattice and examined its stability only through the modes
+computed here: all pattern bands of $\mu_r=2$ along the path of Fig.~\ref{fig:bands} and all sound
+speeds reported are real. The fourth-order theory predicts that hexagons are unstable to
+squares already at onset for susceptibilities above $0.56$, in a range where that expansion is no
+longer controlled~\cite{friedrichs2001}, while hexagons are observed for
+$\mu_r=3.2$~\cite{richter2005} and for a susceptibility of $0.69$ up to $\eps\approx1.1$, where
+squares take over~\cite{boyer2009}. A scan of the full Brillouin zone for instabilities of the
+nonlinear states is left for future work.
 
 \emph{Open points.} Three questions are left open by this work: the coupling constant $g_A$ of the
-ferrofluid in closed form, which requires the quartic coefficient away from $\kc$; the reason why,
+ferrofluid beyond the range of the fourth-order expansion; the reason why,
 on the stress-free lattice at $\mu_r=3$, both speeds decrease together toward the saddle node;
 and whether the hexagon branch has an interval above the saddle node that is unstable to
 long-wave compression. The band structure away from the zone center, in particular the
@@ -717,8 +759,9 @@ The limit $\mu_r\to\infty$ is the electrostatic problem of a perfectly conductin
 normal electric field, with $A_m$ replaced by $E^2/4\pi$ in Gaussian units. The three-wave
 coefficient obtained from $U_3^\infty$ agrees with that of Zubarev and
 Zubareva~\cite{zubarev2001} for the conducting liquid, and for finite permeability with the
-quadratic coefficient of the amplitude equations of Friedrichs and Engel~\cite{friedrichs2001},
-whose parameter $\eta=\chi/(\chi+2)$ with $\chi=\mu_r-1$ equals $\beta$; we verified both
+cubic coefficient of the energy of Friedrichs and Engel~\cite{friedrichs2001},
+$\gamma_\infty=\tfrac34\eta k^2$ for amplitudes $A=2R$, whose parameter $\eta=\chi/(\chi+2)$ with
+$\chi=\mu_r-1$ equals $\beta$; we verified both
 numerically to $10^{-10}$.
 
 \section{Toy-model checks}
