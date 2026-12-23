@@ -184,10 +184,10 @@ vector $\bm q$ as two acoustic branches, a transverse and a longitudinal phonon.
 modes are optical. Because the dynamics~\eqref{eq:ham} is conservative and time reversible, the
 eigenvalues are $\omega^2$, and stable modes propagate.
 
-\begin{table}[b]
+\begin{table}[t]
 \caption{\label{tab:sym}Symmetries of the hexagonal state and their consequences.}
 \begin{ruledtabular}
-\begin{tabular}{ll}
+\begin{tabular}{p{0.36\columnwidth}p{0.58\columnwidth}}
 Symmetry & Consequence \\ \hline
 Broken translations & $E_1$ doublet at $\omega=0$; two acoustic branches \\
 $C_{6v}$, rank-four tensors & Isotropic elasticity, two constants $\lambda$, $\mu$ \\
@@ -414,7 +414,9 @@ $\mu_r$ & $\eps_{\rm sn}$ & Lattice & $\eps$ & $k^*/\kc$ & $\kc R$ & $c_T$ & $c_
     &           & free & $-0.0258$ to $0.2$ & 0.963--0.928 & 0.119--0.334 & 0.461--0.502 & 0.767--0.867 & M \\
     &           & free & 0 & 0.957 & 0.162 & 0.472 & 0.800 & C \\
     &           & pinned & $-0.0301$ to $-0.0274$ & 1 & 0.092--0.110 & 0.471--0.468 & 0.425--0.727 & M \\
-3   & $-0.112$  & free & $-0.100$, $-0.075$, $-0.003$ & 0.816, 0.859, 0.892 & 0.148, 0.184, 0.253 & 0.297, 0.391, 0.460 & 0.509, 0.683, 0.809 & B \\
+3   & $-0.112$  & free & $-0.100$ & 0.816 & 0.148 & 0.297 & 0.509 & B \\
+    &           & free & $-0.075$ & 0.859 & 0.184 & 0.391 & 0.683 & B \\
+    &           & free & $-0.003$ & 0.892 & 0.253 & 0.460 & 0.809 & B \\
     &           & pinned & $-0.111$ to $0.204$ & 1 & 0.124--0.387 & 0.405--0.449 & 0.127--0.772 & B \\
 \end{tabular}
 \end{ruledtabular}
@@ -511,10 +513,10 @@ phase $\Theta$, the sum of the phases of the three amplitudes, feels the cubic e
 $-\Gamma R^3\cos\Theta$ with $\Gamma=3\beta A_m k^2$ from Eq.~\eqref{eq:cubic}. With the inertia
 of a phase, this gives the frequency of the $B_1$ mode,
 \begin{equation}
-\omega_{B_1}^2=\frac{3\,\Gamma\,\Gz(k)\,R}{2\rho}=9\beta(1+\eps)\,g\kc^2R
-\quad(k=\kc,\ \text{deep layer}).
+\omega_{B_1}^2=\frac{3\,\Gamma\,\Gz(k)\,R}{2\rho}=9\beta(1+\eps)\,g\kc^2R ,
 \label{eq:B1}
 \end{equation}
+the second form for the deep layer at $k=\kc$.
 The nonlinear states follow Eq.~\eqref{eq:B1} within $1\%$ at $\kc R=0.05$; at larger amplitude
 $\omega_{B_1}^2$ grows more slowly than $R$ and reaches $0.4$ of Eq.~\eqref{eq:B1} for $\mu_r=2$ at
 $\eps=0.2$ [Fig.~\ref{fig:optical}(c)]. The breathing mode $A_1$ is the mode that becomes neutral
@@ -637,11 +639,11 @@ $-\rho\,\omega^2/\Gz(k)$ of Eq.~\eqref{eq:flat} is replaced by
 $(\rho/k)[(2\nu k^2-i\omega)^2-4\nu^2k^4\sqrt{1-i\omega/\nu k^2}\,]$~\cite{lamb}. Using this response
 at $k=\kc$ in place of the phase inertia, with the elastic constants unchanged, every acoustic
 branch with inviscid frequency $cq$ obeys
-\begin{equation}
-\Omega^2+4i\Omega+4\big[\sqrt{1-i\Omega}-1\big]=Q^2,\qquad
-\Omega=\frac{\omega}{\nu\kc^2},\quad Q=\frac{cq}{\nu\kc^2}.
+\begin{gather}
+\Omega^2+4i\Omega+4\big[\sqrt{1-i\Omega}-1\big]=Q^2,\nonumber\\
+\Omega=\frac{\omega}{\nu\kc^2},\qquad Q=\frac{cq}{\nu\kc^2}.
 \label{eq:universal}
-\end{equation}
+\end{gather}
 The equation contains no parameter. For $Q\gg1$ the phonon propagates, $\Omega=\pm Q-2i$, with
 the decay rate $2\nu\kc^2$ of a free surface wave at $\kc$, which is approached slowly, as
 $Q^{-1/2}$. For $Q\to0$ the root is $\Omega=-iQ^2/2$: the displacement diffuses,
@@ -827,6 +829,7 @@ conservative one, the same elastic constants give phase diffusion with
 $D_T=M(k)L''/8$ and $D_L=3D_T$, both for a constant mobility and for the Stokes mobility
 $M=1/(2\rho\nu k)$ of Sec.~\ref{sec:viscous} (last two columns of Table~\ref{tab:toy}).
 
+\squeezetable
 \begin{table}
 \caption{\label{tab:toy}Conserved toy model on the stress-free lattice: ratios of the numerical
 values to the leading-order predictions, at $q=0.005$ along $\Gamma$-$M$. $D_T$ is for the
@@ -923,6 +926,15 @@ cell solver at $\eps=0$, $0.472$, $0.800$.
 \section{Ridge patterns}
 \label{app:ridge}
 
+\begin{figure}
+\includegraphics{../figures/fig7_ridge_dispersion.pdf}
+\caption{\label{fig:ridge}The ridge crystal is a two-dimensional smectic: its phase mode is
+acoustic across the ridges and bends along them. Symbols: Bloch eigenvalues of the stress-free
+ridge state of the conserved toy model ($\eps=0.02$, $k=1.020$, $kR=0.119$). Lines:
+$\omega^2=kq^2$ and $\omega^2=q^4/(4k)$, no adjusted parameter. Along the ridges, values with
+$\omega^2<10^{-10}$ are not drawn (below the accuracy of the eigenvalue).}
+\end{figure}
+
 A pattern of parallel ridges, $\zeta_0=2R\cos kx$, breaks the translations along $x$ only and has
 one displacement $u$. Rotational invariance forbids a term $(\partial_yu)^2$ on the stress-free
 lattice, and the phase energy is that of a two-dimensional smectic,
@@ -951,14 +963,6 @@ are much smaller than for hexagons of the same amplitude, which have the soft $E
 On lattices off the stress-free wave number the measured tension agrees with $kf'(k)$ to
 $5\times10^{-4}$.
 
-\begin{figure}
-\includegraphics{../figures/fig7_ridge_dispersion.pdf}
-\caption{\label{fig:ridge}The ridge crystal is a two-dimensional smectic: its phase mode is
-acoustic across the ridges and bends along them. Symbols: Bloch eigenvalues of the stress-free
-ridge state of the conserved toy model ($\eps=0.02$, $k=1.020$, $kR=0.119$). Lines:
-$\omega^2=kq^2$ and $\omega^2=q^4/(4k)$, no adjusted parameter. Along the ridges, values with
-$\omega^2<10^{-10}$ are not drawn (below the accuracy of the eigenvalue).}
-\end{figure}
 
 \bibliography{refs}
 

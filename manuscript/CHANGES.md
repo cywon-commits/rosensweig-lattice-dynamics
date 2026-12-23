@@ -1,5 +1,24 @@
 # Manuscript change log (Paper I)
 
+## 2026-12-23 (third entry): typeset with REVTeX 4.2 (stage W8)
+
+Compiled with the REVTeX 4.2 distribution of 2023-05-30 supplied by the author (class, .rtx and
+.bst files copied next to a copy of the manuscript; pdflatex and bibtex with shell escape off).
+Result: 13 pages, no errors, no undefined references or citations, no overfull boxes.
+
+Changes made for the layout:
+- Table I: paragraph columns (was 96 pt wider than the column); float position [t] instead of
+  [b], which REVTeX could not place.
+- Table II: the three stress-free states of mu_r = 3 are three rows (the table was 18 pt too wide).
+- Table III: \squeezetable.
+- Eq. (B1 mode): "(k = k_c, deep layer)" moved from the equation to the text. Universal viscous
+  equation: definitions of Omega and Q on a second line.
+- Fig. 7 moved to the start of Appendix D so that it no longer follows the reference list.
+- refs.bib: author names of Gollwitzer et al. in normal case (the Crossref record has capitals).
+
+Not checked: the class files are not in the repository; figure widths are those of the PDF
+figures (no scaling).
+
 ## 2026-12-23 (second entry): originals of six references read; prior work on Faraday lattices
 
 Read in full from the publishers' PDFs supplied by the author: Cowley & Rosensweig 1967,
