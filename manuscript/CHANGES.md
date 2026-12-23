@@ -1,5 +1,53 @@
 # Manuscript change log (Paper I)
 
+## 2026-12-23 (second entry): originals of six references read; prior work on Faraday lattices
+
+Read in full from the publishers' PDFs supplied by the author: Cowley & Rosensweig 1967,
+Gailitis 1977, Zakharov 1968, Shani, Cohen & Fineberg 2010, Friedrich et al. 2011 (not cited in
+this paper). Craig & Sulem 1993 is a scan without text layer: pp. 73-76 (through Eq. (2.14) and
+the remarks) were read as images, pp. 77-83 (numerical examples) were not. Domino et al. 2016 was
+read in full as arXiv:1601.08024 on 2026-12-21.
+
+| Statement in the manuscript | Source | Result |
+|---|---|---|
+| L(k) = rho g + sigma k^2 - A_m k, k_c = sqrt(rho g/sigma), A_m = mu_0 mu_r M^2/(mu_r+1) | C&R Eqs. (20)-(22): mu_0 M_0^2/(1+1/r) = g drho/k + kT | confirmed (r = mu_r for a linear law); item 3 of the 2026-12-21 list is closed |
+| nonlinear magnetization | C&R Eqs. (2), (3), (10): r = sqrt(mu-hat mu)/mu_0, mu-hat = dB/dH, mu = B_0/H_0 | new sentence in the Discussion |
+| hexagons selected by energy minimization, subcritical | Gailitis Secs. 2-4 | confirmed |
+| cubic coefficient Gamma = 3 beta A_m k^2 | Gailitis Eq. (10b): gamma = (3/4)(mu-1)/(mu+1), amplitudes a = 2R, energy in units of sigma, B_0 = B_c | identical at k = k_c, eps = 0 (6 beta R^3 both ways); cited in Appendix A |
+| quartic coefficients at k_c (derivation notes: g = 5/16 - beta^2, h(120 deg) = [12 sqrt3 - 15 + (2 - 37 sqrt3) beta^2]/16) | Gailitis Eqs. (10a), (10d): beta(0) = 5/16 - beta^2, beta(120 deg) = -15/32 + (3/8) sqrt3 + beta^2 (1/16 - (37/32) sqrt3) | identical (h = 2 beta(120 deg)), including the beta^2 terms; cited in Sec. VI next to F&E |
+| zeta and psi canonically conjugate | Zakharov Eq. (1.6) | confirmed directly |
+| series of the DN operator | Craig & Sulem Eq. (2.14), Remark (ii) | G_1 confirmed for a one-dimensional surface; the two-dimensional case is only stated to follow from the same recursion. Sec. IV now says so |
+
+Changes made:
+1. Introduction: Domino et al. 2016 (transverse waves of the Faraday square lattice; shear modulus
+   from surface tension and excess area, areal mass from the mean amplitude, second constant
+   open) and Shani et al. 2010 (damped transverse lattice waves whose speed does not depend on
+   the driving) are now described as the nearest prior work. New paragraph stating what is
+   different here: a static equilibrium of a Hamiltonian system, both elastic constants from the
+   energy, inertia from the kinetic energy of the flow. The stiffness mechanism is credited to
+   Domino et al.; the claim of the paper is narrowed accordingly.
+2. Sec. III A: new Eq. (area), mu = (3/4) sigma k^2 R^2 = (1/4) sigma x (excess area per area),
+   with the statement that gravity and field drop out because they are of lower order in k.
+3. Sec. III C: one sentence relating the particle-picture mass to the areal mass of Domino et al.
+4. Sec. IV: Craig-Sulem series, one- versus two-dimensional surface.
+5. Sec. VI: Gailitis cited for the fourth-order energy at k_c.
+6. Discussion: Faraday measurements (4.60 cm/s measured, 4.84 +- 0.63 estimated; speed independent
+   of driving) as the existing counterpart of the proposed measurement; nonlinear magnetization
+   law changes A_m but not L'' (C&R).
+7. Appendix A: cubic coefficient compared with Gailitis as well.
+8. refs.bib: domino2016, shani2010.
+
+Points for the author to check:
+- The description of Domino et al. (wording of "excess surface area" and "areal mass given by the
+  mean amplitude", and the two speeds) follows my reading of the arXiv version, not the
+  published one.
+- Shani et al. give the speed as 0.6 lattice spacings per period and call the waves overdamped
+  (decay length 3-6 spacings); the Introduction says "decay within a few lattice spacings".
+- An explicit reference for the DN series on a two-dimensional surface is still missing; I have
+  not verified a candidate and added none.
+- Still not read: Newell & Whitehead, Segel, Lauzeral et al., Sushchik & Tsimring, Gollwitzer et
+  al., Lamb; Bohlius et al. at abstract level.
+
 ## 2026-12-23: source check of the references (stage W7)
 
 Read in full (arXiv versions): Friedrichs & Engel 2001 (nlin/0102004, all sections except Eqs.

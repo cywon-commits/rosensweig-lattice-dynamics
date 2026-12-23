@@ -66,14 +66,28 @@ almost inviscid fluid, which is Hamiltonian~\cite{zakharov1968,richter2005}. A d
 not relax but oscillate, and the phase modes should be phonons with a sound speed. Collective
 dynamics of pattern lattices has been observed. In vertically vibrated granular layers the
 transverse modes of a square pattern and their dispersion relation were measured and described
-by a lattice of harmonically coupled elements~\cite{goldman2003}, and the spike lattice of a
+by a lattice of harmonically coupled elements~\cite{goldman2003}. For the square lattice of
+Faraday waves on a vibrated liquid, Domino \emph{et al.}~\cite{domino2016} measured the
+dispersion relation of transverse waves and accounted for their speed with a shear modulus given
+by the surface tension and the excess surface area of the sheared pattern, and with an areal mass
+given by the mean amplitude of the waves; the second elastic constant was left open. In a
+strongly dissipative Faraday system, transverse waves of the lattice that decay within a few
+lattice spacings appear on the route to disorder, and their speed depends neither on the
+strength nor on the frequency of the driving~\cite{shani2010}. The spike lattice of a
 ferrofluid was found to melt under horizontal vibration when the displacement of the spikes
-reaches a fixed fraction of the lattice wavelength~\cite{boyer2009}. To our knowledge the phonons of the spike lattice have not been derived
-from the equations of the fluid.
+reaches a fixed fraction of the lattice wavelength~\cite{boyer2009}.
+
+The spike lattice is the static member of this family. It is an equilibrium of a Hamiltonian
+system and not a driven standing wave, so that both of its elastic constants follow from an
+energy functional and its inertia from the kinetic energy of the flow, without assumptions about
+either. To our knowledge its phonons have not been derived from the equations of the fluid.
 
 The question of this paper is what sets the sound speed of such a crystal. A sound speed is a
 ratio of a stiffness and an inertia. The stiffness of a pattern is the energy cost of changing
-its local wave vectors and is known from the dissipative case. The inertia is not, and the
+its local wave vectors and is known from the dissipative case; for the surface of a liquid it is
+the surface tension acting on the excess area of the strained pattern, as proposed for the
+Faraday lattice~\cite{domino2016}, and we show that for the spike lattice the magnetic field
+does not contribute to it. The inertia is not known, and the
 obvious guess, the mass of the fluid in a spike, is wrong: the fluid does not move with the
 pattern. We show that the inertia is that of the potential flow which a moving pattern drives at
 its own wave number, that it is proportional to the squared amplitude as the stiffness is, and
@@ -233,6 +247,17 @@ constants of dissipative hexagonal patterns at the critical wave
 number~\cite{lauzeral1993,echebarria1998}, whose linear phase equation has the form of the
 equation of an isotropic elastic solid~\cite{echebarria1998}.
 
+Only the curvature of $L$ enters Eq.~\eqref{eq:lame}. Gravity and the magnetic field contribute
+to $L$ a constant and a term linear in $k$ and therefore drop out: with $L''=2\sigma$,
+\begin{equation}
+\mu=\tfrac34\,\sigma k^2R^2=\tfrac14\,\sigma\,\big\langle\tfrac12|\nabla\zeta_0|^2\big\rangle ,
+\label{eq:area}
+\end{equation}
+one quarter of the surface tension times the excess area of the pattern per unit area. This is
+the mechanism by which Domino \emph{et al.}\ explained the shear rigidity of the Faraday
+lattice~\cite{domino2016}. Here it follows from the energy together with the second constant,
+and the absence of a magnetic contribution is exact at this order.
+
 \subsection{Inertia}
 
 The elastic constants of Eq.~\eqref{eq:lame} are shared with every system that forms hexagons out
@@ -273,7 +298,9 @@ A picture in which each spike is a particle would keep the elastic constants and
 inertia by the mass of the spike. The fluid above the mean level has the mass $\rho aR$ per unit
 area, with $a=1.03$ for the profile~\eqref{eq:hex}. This mass is linear in $R$, so that the
 particle picture gives $c^2\propto R$, smaller than Eq.~\eqref{eq:speeds} by the factor $3kR/a$
-(dashed line in Fig.~\ref{fig:speeds}). The two pictures differ most at small amplitude.
+(dashed line in Fig.~\ref{fig:speeds}). The two pictures differ most at small amplitude. An
+areal mass linear in the amplitude was used for the Faraday lattice, a driven standing
+wave~\cite{domino2016}; for the static pattern Eq.~\eqref{eq:mass} takes its place.
 
 Two assumptions of Eq.~\eqref{eq:cT} are tested in the following sections. First, the lattice
 wave number was taken where $L'=0$. For a lattice held at another wave number there is a
@@ -296,7 +323,9 @@ magnetostatics of a linear medium, in three independent ways.
 to the shell $n_{\max}$, and the $C_{6v}$-symmetric state is found by Newton iteration on one
 amplitude per symmetry orbit, with pseudo-arclength continuation in $\eps$ through the saddle
 node. The Dirichlet-to-Neumann operators of the fluid and of the two magnetic half spaces are
-evaluated either by the Craig-Sulem series in $\zeta$~\cite{craig1993}, which converges for
+evaluated either by the Craig-Sulem series in $\zeta$~\cite{craig1993}, whose recursion, written
+out in that reference for a one-dimensional surface, has the same form for a two-dimensional one
+with the multipliers $-i\nabla$ and $|D|$, and which converges for
 $\kc R\lesssim0.08$, or, for higher spikes, by solving Laplace's equation in a surface-following
 coordinate with Chebyshev collocation in the vertical direction (``mapped'' variant). We use the
 series for $\mu_r=1.3$ and $1.5$ ($n_{\max}=5$) and the mapped variant for $\mu_r=2$
@@ -550,7 +579,9 @@ is $\Gamma\propto k^2$. The coupling $g_A$ therefore does not vanish on the stre
 Near the saddle node the wave-number dependence of the quartic coefficient enters
 $\partial^2 f/\partial R\,\partial k$ at the same order as that of the cubic one, and the two
 largely cancel. For the deep layer the energy of hexagons is known to fourth order in the
-amplitude with its dependence on $k$~\cite{friedrichs2001}; this expansion applies for
+amplitude, at the critical wave number from the work of Gailitis~\cite{gailitis1977} and with
+its dependence on $k$ from that of Friedrichs and Engel~\cite{friedrichs2001}; this expansion
+applies for
 $\mu_r<2.05$, where its quartic coefficient is positive. For larger permeability no closed form
 of $g_A$ is available. The structure of Eq.~\eqref{eq:soft} can be tested without it.
 
@@ -658,7 +689,14 @@ spikes grow; a particle picture with the same elastic constants gives $c\propto 
 moves with $\sqrt3\,kR$ times the speed of the pattern, which tracer particles on the surface
 could show. The departures from field independence are themselves structured: they are confined
 to the neighborhood of the saddle node, and there they affect the longitudinal speed and leave
-the transverse one, as Eq.~\eqref{eq:soft} requires.
+the transverse one, as Eq.~\eqref{eq:soft} requires. Measurements of this kind exist for Faraday
+lattices: for a square lattice the dispersion relation of transverse waves gave a speed of
+$4.60$~cm/s, against $4.84\pm0.63$~cm/s estimated from the surface tension and the wave
+amplitude~\cite{domino2016}, and in a strongly damped system the speed of transverse lattice
+waves was found to be the same at all driving strengths and frequencies~\cite{shani2010}, which
+is the behavior that Eq.~\eqref{eq:speeds} gives when stiffness and inertia scale alike. In the
+spike lattice the amplitude is set by a static field, with no parametric driving and no
+oscillating base flow, so that the test of amplitude independence is direct.
 
 Viscosity limits the observation to short enough waves. For the fluid above, Eq.~\eqref{eq:qc}
 places the end of propagation of transverse phonons at a wavelength of $3.6$~m, far beyond the
@@ -680,7 +718,11 @@ still.
 \emph{Range of validity.} The results are for a deep layer, a linear magnetization law, and
 relative permeabilities up to 3, for fields up to $\eps=0.2$. The static problem depends little
 on the depth once the layer is deeper than the critical wavelength, and the linear law is within
-a few percent of the measured one for the fluids considered in Ref.~\cite{friedrichs2001}. In a
+a few percent of the measured one for the fluids considered in Ref.~\cite{friedrichs2001}. For a
+nonlinear law the spectrum~\eqref{eq:flat} keeps its form, with $\mu_r$ in $A_m$ replaced by the
+geometric mean of the chord and differential permeabilities at the applied
+field~\cite{cowley1967}; the curvature $L''$, and with it Eq.~\eqref{eq:cT}, is unchanged, and the
+law enters only through the amplitude and the higher-order corrections. In a
 layer of finite depth $h$ the hydrodynamic response becomes
 $\Gz=k\tanh kh$ and the magnetic term of $L$ depends on $kh$, so that $\kc$ and with it the speeds
 of Eq.~\eqref{eq:speeds} acquire a dependence on the field; we have not computed this case.
@@ -759,7 +801,8 @@ The limit $\mu_r\to\infty$ is the electrostatic problem of a perfectly conductin
 normal electric field, with $A_m$ replaced by $E^2/4\pi$ in Gaussian units. The three-wave
 coefficient obtained from $U_3^\infty$ agrees with that of Zubarev and
 Zubareva~\cite{zubarev2001} for the conducting liquid, and for finite permeability with the
-cubic coefficient of the energy of Friedrichs and Engel~\cite{friedrichs2001},
+cubic coefficient $\tfrac34(\mu_r-1)/(\mu_r+1)$ of Gailitis~\cite{gailitis1977} at the critical
+field and wave number, and with that of Friedrichs and Engel~\cite{friedrichs2001},
 $\gamma_\infty=\tfrac34\eta k^2$ for amplitudes $A=2R$, whose parameter $\eta=\chi/(\chi+2)$ with
 $\chi=\mu_r-1$ equals $\beta$; we verified both
 numerically to $10^{-10}$.
