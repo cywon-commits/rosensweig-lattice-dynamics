@@ -569,9 +569,14 @@ def long_wave_speeds(model_fn, mesh, u, kp, lam=0.0, de=0.005, dkp=0.005, verbos
     dE = (Ek[1] - Ek[-1]) / (2 * dkp)
     d2E = (Ek[1] - 2 * E0 + Ek[-1]) / dkp**2
     Es = {}
-    for s in (-1, 1):
+    # the sheared states are solved in the C2v-reduced discretisation; its undeformed energy
+    # differs from the C6v one by a small discretisation offset (the quadrature is not exactly
+    # C6v-symmetric), which 1/de^2 would amplify: take the reference from C2v as well
+    for s in (-1, 0, 1):
         F = np.diag([1 + s * de, 1 - s * de])
-        md = model_fn(deformed(mesh, F))
+        dm = deformed(mesh, F)
+        dm.group = "c2v"
+        md = model_fn(dm)
         # predictor: the undeformed surface evaluated at x_ref = x + w(r) (F^-1 x - x),
         # w = 1 - exp(-(r/r0)^2): the peak keeps its (round) shape, the far field follows the
         # lattice (an affinely sheared tip is far from equilibrium for sharp peaks)
@@ -586,9 +591,9 @@ def long_wave_speeds(model_fn, mesh, u, kp, lam=0.0, de=0.005, dkp=0.005, verbos
         Es[s] = md.energy(yy, kp)
         if verbose:
             print(f"  shear {s * de:+.3f}: E {Es[s]:.8e}", flush=True)
-    d2s = (Es[1] - 2 * E0 + Es[-1]) / de**2
+    d2s = (Es[1] - 2 * Es[0] + Es[-1]) / de**2
     m = base.mass(y0, kp)
     cT2 = (d2s / 4 - kp * dE / 4) / m
     cL2 = ((kp**2 * d2E + d2s) / 4 - kp * dE / 2) / m
-    out.update(E=E0, dE=dE, d2E=d2E, d2E_shear=d2s, m=m, cT=np.sqrt(cT2), cL=np.sqrt(cL2), y=y0)
+    out.update(E=E0, E_c2v=Es[0], dE=dE, d2E=d2E, d2E_shear=d2s, m=m, cT=np.sqrt(cT2), cL=np.sqrt(cL2), y=y0)
     return out

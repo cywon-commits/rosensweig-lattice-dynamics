@@ -178,7 +178,8 @@ difference in c_L (~0.8 % at eps = 0.2) is within the Bloch truncation error at 
 mu_r = 3 (`data/bem_branch_mu3_n16_p1.4.npz`, `data/bem_speeds_mu3_n16_p1.4.npz`): one
 saddle node at eps_sn = -0.1122, R_sn = 0.114 (mapped nmax 4 / 6: -0.129 / -0.124); the upper
 branch continues without further folds to eps = 0.21 (R 0.393, kc zeta_max 3.9). Mesh check at
-eps = -0.091: R = 0.1616 (n 16, p 1.4) vs 0.1607 (n 20, p 2.0). Upper-branch speeds:
+eps = -0.091: R = 0.1616 (n 16, p 1.4) vs 0.1607 (n 20, p 2.0). Upper-branch speeds (n 16; the
+n 20 values, `data/bem_speeds_mu3_n20_p1.4.npz`, differ by <= 0.15 %):
 
 | eps | R | c_T | c_L |
 |---|---|---|---|
@@ -186,15 +187,40 @@ eps = -0.091: R = 0.1616 (n 16, p 1.4) vs 0.1607 (n 20, p 2.0). Upper-branch spe
 | -0.0029 | 0.2451 | 0.4524 | 0.7484 |
 | 0.2044 | 0.3871 | 0.4485 | 0.7717 |
 
-mu_r = 10 (`data/bem_branch_mu10_n16_p1.6.npz`): the lower (unstable) branch from the onset is
-followed to eps = -0.442 (n 16, p 1.6). R first decreases (0.042 at eps -0.14 to 0.030 at -0.26)
-while the peak sharpens (kc zeta_max 0.44 -> 0.96), then grows again (R 0.058, kc zeta_max 2.13
-at -0.442) with dEps/ds -> 0, i.e. close to the saddle node. There the tip has become nearly
-conical: its radius of curvature (~0.03 / kc) equals the innermost mesh spacing, and Newton
-stalls. The mapped nmax-4 branch misses this (R monotonic). Going on needs a mesh graded much
-more strongly towards the tip (p >~ 2.5, with transfer of the state between meshes).
+mu_r = 10 (`data/bem_branch_mu10_*.npz`, `data/bem_speeds_mu10.npz`): the lower (unstable)
+branch from the onset (n 16, p 1.6) shows R first decreasing (0.042 at eps -0.14 to 0.030 at
+-0.26) while the peak sharpens (kc zeta_max 0.44 -> 0.96), then growing again. Near the saddle
+node the tip is nearly conical (radius of curvature ~0.02 / kc, flank slope ~2.8), so the state
+is transferred (P2 interpolation, `bem.mesh.interpolate`) to meshes graded towards the tip:
+n 20, p 2.2 through the saddle node at **eps_sn = -0.4558, R_sn = 0.084** (kc zeta_max 2.8), and
+n 20, p 2.6 for the upper branch from eps = -0.18 to 0.21 (R 0.617, kc zeta_max 11.3; tip radius
+~0.009 / kc, resolved by ~10 rings). Mesh check at eps = -0.357: R = 0.207745 / 0.207691 /
+0.207721 for (n, p) = (16, 2.2) / (20, 2.2) / (24, 2.4). The mapped nmax-4 branch misses all
+of this (R monotonic, no fold above eps = -0.31).
+
+Upper-branch speeds:
+
+| eps | R | c_T | c_L | mesh |
+|---|---|---|---|---|
+| -0.400 | 0.168 | 0.335 | 0.253 | n 20, p 2.2 |
+| -0.302 | 0.253 | 0.29 +- 0.01 | 0.46 +- 0.01 | extrapolated (below) |
+| -0.201 | 0.330 | 0.291 | 0.515 | n 20, p 2.2 |
+| -0.101 | 0.403 | 0.417 | 0.607 | n 20, p 2.6 |
+| 0.002 | 0.474 | 0.436 | 0.617 | n 20, p 2.6 |
+| 0.200 | 0.609 | 0.483 | 0.628 | n 20, p 2.6 |
+
+c_T^2 = (E_sh'' - kp E')/(4m) is a difference of nearly equal terms here (strong pre-stress
+at kp = kc), so the shear curvature must be converged well: at eps = -0.302 it is 0.247 /
+0.228 / 0.222 for n = 16 / 20 / 24 at p 2.2 and 0.217 at (24, 2.4), i.e. 0.215 +- 0.005; the
+n = 20 entries above overestimate c_T by up to ~10 % and c_L by ~5 %. Near the fold c_L < c_T:
+the lattice at kp = kc is far from its preferred spacing (E' large).
+Two numerical points this needed: the finite-difference JVP step must be small
+(1e-8 (1 + |x|)), because the residual is strongly nonlinear on the grid scale at sharp tips
+(with 1e-6 GMRES returned wrong directions and Newton stalled); and the sheared states start from
+a predictor that keeps the peak round. The shear reference energy is taken in the same
+C2v-reduced discretisation (offset vs C6v: 0.1-1 % of E_sh'').
 
 ## Next
 
-mu_r = 10 past its saddle node (tip-graded mesh) and upper-branch speeds; Bloch (finite q) on the BEM mesh, finite depth (I-4), viscosity (I-5), and the C3v sector for
+mu_r = 10 speeds on finer meshes (n >= 24) along the whole upper branch; Bloch (finite q) on the BEM mesh, finite depth (I-4), viscosity (I-5), and the C3v sector for
 Theta != 0 (paper II).
