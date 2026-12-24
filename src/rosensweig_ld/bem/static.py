@@ -92,7 +92,9 @@ def _fd_jvp(Ffun, x, v, F0=None, h=None):
     nv = np.linalg.norm(v)
     if nv == 0:
         return np.zeros_like(F0)
-    h = h or 1e-6 * (1 + np.linalg.norm(x)) / nv
+    # small: for sharp tips the residual is strongly nonlinear on the grid scale, and a
+    # perturbation of 1e-6 (1 + |x|) already leaves the linear range there
+    h = h or 1e-8 * (1 + np.linalg.norm(x)) / nv
     return (Ffun(x + h * v) - F0) / h
 
 
@@ -350,7 +352,8 @@ class BEMHex:
             F, J, _ = self.residual(y, kp)
         return _nk_step(lambda x: self.residual(x, kp, tangent=False), y, F, J, rtol, maxk)
 
-    def solve(self, u0, kp, lam0=0.0, tol=1e-8, maxit=30, verbose=False):
+    def solve(self, u0, kp, lam0=0.0, tol=1e-8, maxit=30, verbose=False, maxk=None):
+        maxk = maxk or getattr(self, "gmres_maxk", 30)
         y = np.r_[u0, lam0]
         hist = []
         for it in range(maxit):
@@ -359,7 +362,7 @@ class BEMHex:
             hist.append(nr)
             if nr < tol:
                 return y, True, hist
-            dy, nk = self.newton_step(y, kp, F, J, rtol=1e-3)
+            dy, nk = self.newton_step(y, kp, F, J, rtol=1e-3, maxk=maxk)
             y, a = _backtrack(lambda x: self.residual(x, kp, tangent=False), y, dy, F)
             if verbose:
                 print(f"  newton {it}: |F| {nr:.2e}  gmres {nk}  step {a:g}", flush=True)
@@ -535,7 +538,7 @@ def stress_free_kp(model, u0, kp0=1.0, h=0.01, tol=1e-5, maxit=8, verbose=False)
     return kp, y, dict(E=e0, dE=(ep - em) / (2 * h), d2E=(ep - 2 * e0 + em) / h**2, h=h)
 
 
-def long_wave_speeds(model_fn, mesh, u, kp, lam=0.0, de=0.005, dkp=0.005, verbose=False):
+def long_wave_speeds(model_fn, mesh, u, kp, lam=0.0, de=0.005, dkp=0.005, verbose=False, r0=1.0):
     """Acoustic speeds (c_T, c_L) of the hexagon lattice from its long-wave elasticity:
 
         m c_T^2 = E_sh'' / 4 - kp E' / 4,     m c_L^2 = (kp^2 E'' + E_sh'') / 4 - kp E' / 2,
@@ -545,7 +548,7 @@ def long_wave_speeds(model_fn, mesh, u, kp, lam=0.0, de=0.005, dkp=0.005, verbos
     kinetic coefficient of a uniform translation (BEMHex.mass). Derivation: W(F) = det F E
     expanded about the (pre-stressed) state; isotropic in strain by hexagonal symmetry.
     model_fn(mesh) -> BEMHex on that mesh (same mu, eps)."""
-    from .mesh import deformed
+    from .mesh import deformed, interpolate
     base = model_fn(mesh)
     y0 = np.r_[u, lam]
     out = {}
@@ -569,9 +572,14 @@ def long_wave_speeds(model_fn, mesh, u, kp, lam=0.0, de=0.005, dkp=0.005, verbos
     for s in (-1, 1):
         F = np.diag([1 + s * de, 1 - s * de])
         md = model_fn(deformed(mesh, F))
-        # values at the deformed nodes = values at the undeformed ones (same dofs)
+        # predictor: the undeformed surface evaluated at x_ref = x + w(r) (F^-1 x - x),
+        # w = 1 - exp(-(r/r0)^2): the peak keeps its (round) shape, the far field follows the
+        # lattice (an affinely sheared tip is far from equilibrium for sharp peaks)
         uf = base.E @ y0[:-1]
-        ud = np.linalg.lstsq(md.E, uf, rcond=None)[0]
+        xd = md.mesh.xy
+        w = 1.0 - np.exp(-np.sum(xd**2, 1) / r0**2)
+        xr = xd + w[:, None] * (mesh.xy - xd)
+        ud = np.linalg.lstsq(md.E, interpolate(mesh, uf, xr), rcond=None)[0]
         yy, ok, _ = md.solve(ud, kp, lam0=y0[-1])
         if not ok:
             raise RuntimeError("shear solve failed")
