@@ -401,12 +401,14 @@ def interpolate(mesh, values, xy, k=16):
     shifts = np.array([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]]) @ a
     out = np.full((len(xy),) + values.shape[1:], np.nan)
     todo = np.ones(len(xy), bool)
-    for sh in shifts:
+    # nearest centroids first; large (outer) elements can be missed, so widen the search
+    for kk, sh in [(kk, sh) for kk in (k, 8 * k, mesh.Ne) for sh in shifts]:
         if not todo.any():
             break
         idx = np.where(todo)[0]
         p = red[idx] + sh
-        _, cand = tree.query(p, k=min(k, mesh.Ne))
+        _, cand = tree.query(p, k=min(kk, mesh.Ne))
+        cand = cand.reshape(len(p), -1)
         for j in range(cand.shape[1]):
             e = cand[:, j]
             v0, v1, v2 = X[e, 0], X[e, 1], X[e, 2]
