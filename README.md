@@ -198,22 +198,26 @@ n 20, p 2.6 for the upper branch from eps = -0.18 to 0.21 (R 0.617, kc zeta_max 
 0.207721 for (n, p) = (16, 2.2) / (20, 2.2) / (24, 2.4). The mapped nmax-4 branch misses all
 of this (R monotonic, no fold above eps = -0.31).
 
-Upper-branch speeds:
+Upper-branch speeds. **Only the points near the fold are trustworthy; for eps > -0.3 the shear
+curvature E_sh'' is not resolved and c_T, c_L are not given.**
 
 | eps | R | c_T | c_L | mesh |
 |---|---|---|---|---|
-| -0.400 | 0.168 | 0.335 | 0.253 | n 20, p 2.2 |
+| -0.400 | 0.168 | 0.335 / 0.310 | 0.253 / 0.215 | (20, 2.2) / (24, 2.4) |
 | -0.302 | 0.253 | 0.29 +- 0.01 | 0.46 +- 0.01 | extrapolated (below) |
-| -0.201 | 0.330 | 0.291 | 0.515 | n 20, p 2.2 |
-| -0.101 | 0.403 | 0.417 | 0.607 | n 20, p 2.6 |
-| 0.002 | 0.474 | 0.436 | 0.617 | n 20, p 2.6 |
-| 0.200 | 0.609 | 0.483 | 0.628 | n 20, p 2.6 |
 
 c_T^2 = (E_sh'' - kp E')/(4m) is a difference of nearly equal terms here (strong pre-stress
-at kp = kc), so the shear curvature must be converged well: at eps = -0.302 it is 0.247 /
-0.228 / 0.222 for n = 16 / 20 / 24 at p 2.2 and 0.217 at (24, 2.4), i.e. 0.215 +- 0.005; the
-n = 20 entries above overestimate c_T by up to ~10 % and c_L by ~5 %. Near the fold c_L < c_T:
+at kp = kc), so E_sh'' must be converged well. At eps = -0.302 it is 0.247 / 0.228 / 0.222 for
+n = 16 / 20 / 24 at p 2.2 and 0.217 at (24, 2.4), i.e. 0.215 +- 0.005. Near the fold c_L < c_T:
 the lattice at kp = kc is far from its preferred spacing (E' large).
+Further up the branch the energy change under a shear of 0.5 % (~1e-5) is far below the
+discretisation error of E itself (2e-3 between (20, 2.6) and (24, 2.4) at eps = 0.2, kc zeta_max
+11), and that error changes with the shape of the elements: at eps = 0.2, E_sh'' = 1.11 / 0.39
+for the two meshes deformed affinely with the cell, and 0.93 / 1.19 / 2.24 on (20, 2.6) when only
+the mesh outside a core of radius (r1, r2) = (1, 3) / (1.5, 3.4) / (0.5, 2) is deformed
+(`deformed(..., core=...)`), with a spurious linear term of the same size. (At eps = -0.2:
+c_T = 0.291 / 0.256, c_L = 0.515 / 0.496 for (20, 2.2) / (24, 2.4), affine.) Resolving it needs
+an energy accurate to ~1e-7 or a shear stiffness that does not come from energy differences.
 Two numerical points this needed: the finite-difference JVP step must be small
 (1e-8 (1 + |x|)), because the residual is strongly nonlinear on the grid scale at sharp tips
 (with 1e-6 GMRES returned wrong directions and Newton stalled); and the sheared states start from
@@ -222,5 +226,5 @@ C2v-reduced discretisation (offset vs C6v: 0.1-1 % of E_sh'').
 
 ## Next
 
-mu_r = 10 speeds on finer meshes (n >= 24) along the whole upper branch; Bloch (finite q) on the BEM mesh, finite depth (I-4), viscosity (I-5), and the C3v sector for
+mu_r = 10 upper-branch shear stiffness (see above); Bloch (finite q) on the BEM mesh, finite depth (I-4), viscosity (I-5), and the C3v sector for
 Theta != 0 (paper II).
