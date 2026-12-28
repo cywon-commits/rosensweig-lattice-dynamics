@@ -284,16 +284,40 @@ def _find_dofs(mesh, xy):
     return i
 
 
-def deformed(mesh, F):
-    """Copy of a kp = 1 mesh under the affine map x -> F x (lattice deformed with it)."""
+def _blend(r, r1, r2):
+    """C2 step: 0 for r <= r1, 1 for r >= r2."""
+    t = np.clip((r - r1) / (r2 - r1), 0.0, 1.0)
+    return t**3 * (10 - 15 * t + 6 * t**2)
+
+
+def deformed(mesh, F, core=None):
+    """Copy of a kp = 1 mesh under x -> F x (lattice deformed with it).
+
+    core = (r1, r2): the map is x + s(|x|) (F - I) x instead, with s = 0 inside r1 and 1 outside
+    r2 (r2 below the cell's inradius, so the map is affine where the cell is periodic). The
+    elements round the cell centre then keep their shape, and the discretisation error of a
+    sharp peak there does not change with F; needed when the energy change under F is small
+    next to that error (shear stiffness of tall spikes)."""
     import copy
     m = copy.copy(mesh)
     for k in ("_grad", "_geofit", "_lookup", "_ainv", "_orbits", "_massw", "_fit0", "_fe"):
         m.__dict__.pop(k, None)
     F = np.asarray(F, float)
     m.lat = Lattice(mesh.lat.kp, F @ mesh.lat.F)
-    m.elem_xy = mesh.elem_xy @ F.T
-    m.xy = mesh.xy @ F.T
+    if core is None:
+        m.elem_xy = mesh.elem_xy @ F.T
+        m.xy = mesh.xy @ F.T
+    else:
+        r1, r2 = core
+        if r2 >= 0.5 * mesh.lat.alen:
+            raise ValueError("core radius r2 must lie inside the cell's inradius")
+        D = F - np.eye(2)
+
+        def phi(x):
+            return x + _blend(np.hypot(x[..., 0], x[..., 1]), r1, r2)[..., None] * (x @ D.T)
+
+        m.elem_xy = phi(mesh.elem_xy)
+        m.xy = phi(mesh.xy)
     m.area = m.lat.area
     m.group = "c2v" if not np.allclose(F, F[0, 0] * np.eye(2)) else getattr(mesh, "group", "c6v")
     return m
