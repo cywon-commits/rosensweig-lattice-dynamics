@@ -198,26 +198,40 @@ n 20, p 2.6 for the upper branch from eps = -0.18 to 0.21 (R 0.617, kc zeta_max 
 0.207721 for (n, p) = (16, 2.2) / (20, 2.2) / (24, 2.4). The mapped nmax-4 branch misses all
 of this (R monotonic, no fold above eps = -0.31).
 
-Upper-branch speeds. **Only the points near the fold are trustworthy; for eps > -0.3 the shear
-curvature E_sh'' is not resolved and c_T, c_L are not given.**
+Upper-branch speeds (`data/bem_speeds_mu10_hf.npz`), from Hellmann-Feynman stresses
+(`long_wave_speeds(..., method="hf")`, see below):
 
-| eps | R | c_T | c_L | mesh |
-|---|---|---|---|---|
-| -0.400 | 0.168 | 0.335 / 0.310 | 0.253 / 0.215 | (20, 2.2) / (24, 2.4) |
-| -0.302 | 0.253 | 0.29 +- 0.01 | 0.46 +- 0.01 | extrapolated (below) |
+| eps | R | c_T | c_L | E_sh'' | mesh |
+|---|---|---|---|---|---|
+| -0.400 | 0.168 | 0.356 | 0.279 | 0.147 | (20, 2.2) |
+| -0.302 | 0.253 | 0.374 | 0.519 | 0.254 | (16 / 20 / 24, 2.2) |
+| -0.201 | 0.330 | 0.375 | 0.569 | 0.364 | (20, 2.2) |
+| -0.101 | 0.403 | 0.365 | 0.576 | 0.473 | (20, 2.6) |
+| 0.002 | 0.474 | 0.353 | 0.566 | 0.586 | (20, 2.6) |
+| 0.200 | 0.609 | 0.325 | 0.521 | 0.807 | (20, 2.6) |
 
-c_T^2 = (E_sh'' - kp E')/(4m) is a difference of nearly equal terms here (strong pre-stress
-at kp = kc), so E_sh'' must be converged well. At eps = -0.302 it is 0.247 / 0.228 / 0.222 for
-n = 16 / 20 / 24 at p 2.2 and 0.217 at (24, 2.4), i.e. 0.215 +- 0.005. Near the fold c_L < c_T:
-the lattice at kp = kc is far from its preferred spacing (E' large).
-Further up the branch the energy change under a shear of 0.5 % (~1e-5) is far below the
-discretisation error of E itself (2e-3 between (20, 2.6) and (24, 2.4) at eps = 0.2, kc zeta_max
-11), and that error changes with the shape of the elements: at eps = 0.2, E_sh'' = 1.11 / 0.39
-for the two meshes deformed affinely with the cell, and 0.93 / 1.19 / 2.24 on (20, 2.6) when only
-the mesh outside a core of radius (r1, r2) = (1, 3) / (1.5, 3.4) / (0.5, 2) is deformed
-(`deformed(..., core=...)`), with a spurious linear term of the same size. (At eps = -0.2:
-c_T = 0.291 / 0.256, c_L = 0.515 / 0.496 for (20, 2.2) / (24, 2.4), affine.) Resolving it needs
-an energy accurate to ~1e-7 or a shear stiffness that does not come from energy differences.
+c_T stays near 0.35-0.37 along the whole upper branch; near the fold c_L < c_T because the
+lattice at kp = kc is far from its preferred spacing (E' large). Mesh checks of E_sh'':
+0.25486 / 0.25483 / 0.25430 for n = 16 / 20 / 24 (p 2.2) at eps = -0.302, and 0.80710 / 0.80799
+for (20, 2.6) / (24, 2.4) at eps = 0.200.
+
+Why not energy differences. c_T^2 = (E_sh'' - kp E')/(4m) is a difference of nearly equal terms
+(strong pre-stress at kp = kc), and E_sh'' taken as the second difference of the energies of
+solved sheared states does not converge: at eps = -0.302 it is 0.249 / 0.228 / 0.222 for
+n = 16 / 20 / 24 (the earlier "0.215 +- 0.005" extrapolated this drift), and at eps = 0.2 it is
+1.09 / 0.39 for (20, 2.6) / (24, 2.4). The reason is that the discrete energy (the path integral
+of the collocation residual) is not the exact potential of the discrete residual: for a tip
+perturbation v at eps = 0.2, dU/du.v - <g, v> is ~1.5 % of |g||v|, so the energy of a solved
+state carries an error first order in the shape change. The Hellmann-Feynman route takes the
+stress sigma = dL/d(strain) at fixed nodal shape (L = U + lambda V, central difference in the
+strain, eta = 0.002, affine mesh map) and differences sigma once between the solved +-de states;
+the shape error then enters only at second order. Same method on mu_r = 2 (eps = -0.02) gives
+c_T = 0.4693 / 0.4695, c_L = 0.7592 / 0.7593 (n 12 / 16), and on mu_r = 3 (eps = 0.204, n 16)
+E_sh'' = 0.3555 against 0.3549 from energies, so the earlier mu_r = 2, 3 tables stand (there the
+energy method was converged). E' and E'' agree between the two methods to ~1 % everywhere; only
+E_sh'' differed. A mesh map that leaves a core round the tip undeformed (`deformed(..., core=...)`)
+was tried and is not used (6 % off at mu_r = 3). The old energy-method speeds in
+`data/bem_speeds_mu10.npz` are superseded.
 Two numerical points this needed: the finite-difference JVP step must be small
 (1e-8 (1 + |x|)), because the residual is strongly nonlinear on the grid scale at sharp tips
 (with 1e-6 GMRES returned wrong directions and Newton stalled); and the sheared states start from
@@ -226,5 +240,5 @@ C2v-reduced discretisation (offset vs C6v: 0.1-1 % of E_sh'').
 
 ## Next
 
-mu_r = 10 upper-branch shear stiffness (see above); Bloch (finite q) on the BEM mesh, finite depth (I-4), viscosity (I-5), and the C3v sector for
+Bloch (finite q) on the BEM mesh, finite depth (I-4), viscosity (I-5), and the C3v sector for
 Theta != 0 (paper II).
