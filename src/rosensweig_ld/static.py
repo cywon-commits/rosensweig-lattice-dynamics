@@ -8,6 +8,15 @@ reduced equations are the gradient of the reduced energy, r = B^T dU/dc, and the
 Jacobian is B^T U'' B (the model's exact Hessian at q = 0, see base.Model).
 Theta = 0 (up hexagons, spikes at zeta > 0) and Theta = pi are both in this sector;
 the branch is chosen by the sign of the initial guess.
+
+sector="C3v": the triad phase Theta (B representation: odd under C2, even under the
+mirrors containing the first-star vectors G_j) is free. The coefficients are constant on
+C3v orbits O and c_{-G} = conj(c_G); a C6v orbit splits into O and -O carrying one complex
+amplitude a + i b (b is the B part), or a single real amplitude where -O = O (vectors
+perpendicular to a first-star mirror). The C3 rotation centre still pins the translation
+gauge. Without a symmetry-breaking force the C3v solution is the C6v one (b = 0); with a
+B-type pressure (`Forced`) it gives the Theta != 0 states of paper II.
+Theta = 3 arg(c_{G_1}) for the first-star orbit containing b1.
 """
 
 from dataclasses import dataclass, field
@@ -40,16 +49,96 @@ class StaticState:
         return self.model.energy(self.cell, self.c)
 
 
+C3V_OPS = (0, 2, 4, 6, 8, 10)   # rotations by 0, 120, 240 deg and the mirrors through b1
+
+
+def c3v_basis(cell):
+    """Real-parameter basis of C3v-symmetric real fields: (B (K x n complex), labels).
+    labels[j] = (orbit index arrays, "re" | "im")."""
+    seen = np.zeros(cell.K, bool)
+    seen[cell.i0] = True
+    cols, labels = [], []
+    for i in range(cell.K):
+        if seen[i]:
+            continue
+        o = np.array(sorted({int(cell.ops[g][i]) for g in C3V_OPS}))
+        mo = np.array(sorted(cell.neg[o]))
+        seen[o] = True
+        seen[mo] = True
+        v = np.zeros(cell.K, complex)
+        if set(o) == set(mo):
+            v[o] = 1.0
+            cols.append(v)
+            labels.append((o, "re"))
+            continue
+        v[o] = 1.0
+        v[mo] = 1.0
+        w = np.zeros(cell.K, complex)
+        w[o] = 1j
+        w[mo] = -1j
+        cols += [v, w]
+        labels += [(o, "re"), (o, "im")]
+    return np.array(cols).T, labels
+
+
+class Forced:
+    """A model with an external static pressure p(x) on the surface (energy U - int p zeta):
+    the gradient gets -p. p is given by its Fourier coefficients on the cell (p_{-G} =
+    conj(p_G)). Everything else (Hessian, mobility, eps dependence) is the model's."""
+
+    def __init__(self, model, p):
+        self.base = model
+        self.p = np.asarray(p, complex)
+
+    def __getattr__(self, name):
+        return getattr(self.base, name)
+
+    @property
+    def eps(self):
+        return self.base.eps
+
+    def with_eps(self, eps):
+        return Forced(self.base.with_eps(eps), self.p)
+
+    def gradient(self, cell, c):
+        g = self.base.gradient(cell, c) - self.p
+        g[cell.i0] = 0.0
+        return g
+
+    def energy(self, cell, c):
+        return self.base.energy(cell, c) - float(np.vdot(self.p, c).real)
+
+
+def theta(state):
+    """Triad phase Theta = sum of the phases of the three first-star coefficients
+    G_1 = b1, G_2, G_3 (G_1 + G_2 + G_3 = 0)."""
+    cell = state.cell
+    t = sum(np.angle(state.c[cell.pos[mn]]) for mn in ((1, 0), (0, 1), (-1, -1)))
+    return float((t + np.pi) % (2 * np.pi) - np.pi)
+
+
 class HexSolver:
-    def __init__(self, cell, model):
+    def __init__(self, cell, model, sector="C6v"):
         self.cell = cell
         self.model = model
-        orbs = [o for o in cell.orbits() if cell.i0 not in o]
-        self.orbits = orbs
-        B = np.zeros((cell.K, len(orbs)))
-        for j, o in enumerate(orbs):
-            B[o, j] = 1.0
+        self.sector = sector
+        if sector == "C6v":
+            orbs = [o for o in cell.orbits() if cell.i0 not in o]
+            self.orbits = orbs
+            B = np.zeros((cell.K, len(orbs)))
+            for j, o in enumerate(orbs):
+                B[o, j] = 1.0
+        elif sector == "C3v":
+            B, labels = c3v_basis(cell)
+            self.orbits = labels
+        else:
+            raise ValueError(sector)
         self.B = B
+
+    def project(self, c):
+        """Parameters a with B a = c (least squares) for a field of this sector."""
+        B = self.B
+        return (B.conj().T @ c).real / np.sum(np.abs(B) ** 2, axis=0)
 
     # ------------------------------------------------------------ residuals
     def coeffs(self, a):
@@ -57,25 +146,29 @@ class HexSolver:
 
     def reduced(self, a, model):
         c = self.coeffs(a)
-        r = (self.B.T @ model.gradient(self.cell, c)).real
+        Bh = self.B.conj().T
+        r = (Bh @ model.gradient(self.cell, c)).real
         HB = model.hessian_apply(self.cell, c, (0.0, 0.0), self.B.astype(complex))
-        J = (self.B.T @ HB).real
+        J = (Bh @ HB).real
         return r, 0.5 * (J + J.T)
 
     def r_eps(self, a, model):
         c = self.coeffs(a)
-        return (self.B.T @ model.dgrad_deps(self.cell, c)).real
+        return (self.B.conj().T @ model.dgrad_deps(self.cell, c)).real
 
     # --------------------------------------------------------------- Newton
-    def initial_guess(self, R):
-        a = np.zeros(len(self.orbits))
+    def initial_guess(self, R, Theta=0.0):
+        a = np.zeros(self.B.shape[1])
         a[0] = R  # orbit 0 (after G = 0 removal) is the first star
+        if self.sector == "C3v":
+            a[0], a[1] = R * np.cos(Theta / 3), R * np.sin(Theta / 3)
         return a
 
     def solve(self, a0=None, R0=None, model=None, tol=1e-12, maxit=50):
         model = model or self.model
         if a0 is None:
             a0 = self.initial_guess(R0 if R0 is not None else model.hex_amplitude_guess())
+        a0 = np.asarray(a0, float)
         a = np.array(a0, float)
         for it in range(maxit):
             r, J = self.reduced(a, model)
@@ -97,7 +190,7 @@ class HexSolver:
         (sign changes of d eps / ds). `direction` sets the initial sign of d eps;
         `stop(state) -> bool` ends the run (e.g. an amplitude limit of the model).
         """
-        a = (self.B.T @ state.c.real) / np.sum(self.B, axis=0)
+        a = self.project(state.c)
         y = np.append(a, state.eps)
         n = len(a)
 
