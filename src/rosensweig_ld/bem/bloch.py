@@ -23,7 +23,7 @@ frequencies (zone boundary, optical branches) are what this module is for.
 import numpy as np
 from scipy.sparse import diags
 
-from .dn import BEMSurfaceQ
+from .dn import BEMSurface, BEMSurfaceQ
 from .static import Dual, _z
 
 
@@ -43,7 +43,7 @@ class BEMBloch:
     """U''(q) and G_q at a converged static state y = (u, lam) of `model` (BEMHex) at kp.
     q in physical units (the lattice has reciprocal vectors kp b_i of the unit mesh)."""
 
-    def __init__(self, model, y, kp, q):
+    def __init__(self, model, y, kp, q, gold=None):
         if model.stab:
             raise NotImplementedError("Bloch form of the grid-mode stabilisation")
         if model.tension_kind != "fe":
@@ -62,6 +62,8 @@ class BEMBloch:
         Dx, Dy = model.Dx, model.Dy
         self.dxq = lambda f: kpq * (Dx @ f) + 1j * qx * f
         self.dyq = lambda f: kpq * (Dy @ f) + 1j * qy * f
+        if gold is not None:            # Goldstone correction of the same state (goldstone())
+            self._gold = gold
 
     # Bloch DN on tangents
     def _Gq(self, sign):
@@ -115,8 +117,48 @@ class BEMBloch:
         Hn2 = HN * HN / s2
         return 0.5 * (m.mu - 1.0) * (m.mu * Hn2 + (H2 - Hn2))
 
-    def hessian(self, V=None):
-        """U''(q) applied to the columns of V (N x B periodic parts; default identity)."""
+    def hessian(self, V=None, corrected=None):
+        """U''(q) applied to the columns of V (N x B periodic parts; default identity).
+        corrected: apply the Goldstone correction (default: if goldstone() was called)."""
+        if corrected is None:
+            corrected = hasattr(self, "_gold")
+        H = self._hessian(V)
+        if corrected:
+            Rg, P = self.goldstone()
+            Vm = np.eye(self.N) if V is None else np.asarray(V, complex)
+            H = H - Rg @ (P @ Vm)
+        return H
+
+    def goldstone(self):
+        """Rank-2 correction that makes the translations t = d zeta0/dx, d zeta0/dy exact
+        null vectors of U''(0): C = R (T^H T)^-1 T^H with R = U''_0 T from the q = 0
+        linearisation on the full mesh (the discrete problem is not translation invariant,
+        so R ~ discretisation error). Applied to the periodic parts at every q (the acoustic
+        modes are exp(i q.x) times ~ t). Returns (R, (T^H T)^-1 T^H)."""
+        if hasattr(self, "_gold"):
+            return self._gold
+        m, ops, kp = self.model, self.ops, self.kp
+        z = ops["z"]
+        T = np.c_[kp * (m.Dx @ z), kp * (m.Dy @ z)].astype(complex)
+        s0 = BEMSurface(m.mesh, kp * z, sym=False, **m.bem_kw)
+        Gl0, Gu0 = s0.dn_matrices()
+        save = (self.Glq, self.Guq, self.q, self.dxq, self.dyq)
+        Dx, Dy = m.Dx, m.Dy
+        self.Glq, self.Guq, self.q = Gl0, Gu0, np.zeros(2)
+        self.dxq = lambda f: kp * (Dx @ f)
+        self.dyq = lambda f: kp * (Dy @ f)
+        self._q0 = True
+        try:
+            R = self._hessian(T)
+        finally:
+            self.Glq, self.Guq, self.q, self.dxq, self.dyq = save
+            self._q0 = False
+        P = np.linalg.solve(T.conj().T @ T, T.conj().T)
+        self._gold = (R, P)
+        self.gold_residual = np.linalg.norm(R, axis=0) / np.linalg.norm(T, axis=0)
+        return self._gold
+
+    def _hessian(self, V=None):
         m, ops, kp = self.model, self.ops, self.kp
         N = self.N
         V = np.eye(N, dtype=complex) if V is None else np.asarray(V, complex)
@@ -127,7 +169,17 @@ class BEMBloch:
         xi = Dual(xi_v, 0.0)
         res = self.mu_res(zeta, xi)
         A = m.mu * self.Glq + self.Guq
-        dxi = -np.linalg.solve(A, res.t) / kp
+        if getattr(self, "_q0", False):
+            # q = 0: A annihilates constants; zero-mean xi tangent (bordered, mass weights)
+            B = np.zeros((N + 1, N + 1), complex)
+            B[:N, :N] = A
+            B[:N, N] = 1.0
+            B[N, :N] = m.wm
+            r = np.zeros((N + 1, res.t.shape[1]), complex)
+            r[:N] = res.t
+            dxi = -np.linalg.solve(B, r)[:N] / kp
+        else:
+            dxi = -np.linalg.solve(A, res.t) / kp
         xi = Dual(xi_v, dxi)
         f = self._traction(zeta, xi)
         ten = self._tension(zeta)
@@ -142,9 +194,20 @@ class BEMBloch:
         """G_q(zeta0) (physical units) on periodic parts."""
         return self.kp * self.Glq
 
-    def eigs(self, rho=1.0):
-        """omega^2 (ascending real parts) and eigenvectors (periodic parts) of G_q U''(q)."""
-        H = self.hessian()
-        w2, X = np.linalg.eig(self.mobility() @ H / rho)
-        o = np.argsort(w2.real)
-        return w2[o], X[:, o]
+    def eigs(self, rho=1.0, both=False):
+        """omega^2 (ascending real parts) and eigenvectors (periodic parts) of G_q U''(q)
+        (Goldstone-corrected if goldstone() was called or `gold` given). both=True: also the
+        uncorrected spectrum, as ((w2, X), (w2_raw, X_raw))."""
+        H = self._hessian()
+        G = self.mobility()
+
+        def solve(Hm):
+            w2, X = np.linalg.eig(G @ Hm / rho)
+            o = np.argsort(w2.real)
+            return w2[o], X[:, o]
+
+        if not hasattr(self, "_gold"):
+            return (solve(H), solve(H)) if both else solve(H)
+        Rg, P = self._gold
+        Hc = H - Rg @ P
+        return (solve(Hc), solve(H)) if both else solve(Hc)

@@ -1,7 +1,7 @@
 """Finite depth (I-4): phonons of nonlinear static hexagons in a layer of depth h.
 
     python scripts/depth_phonons.py MU H [--targets e1,e2,...] [--nmax N] [--series]
-        -> data/depth_phonons_muMU_hH.npz
+        -> data/depth_phonons_muMU_hH_nNMAX.npz
 
 Layer of depth h on a rigid, non-magnetic bottom (mu_b = 1); eps is measured from the
 finite-depth onset, H_i^2 = H_c(h)^2 (1 + eps), and the lattice is built at k_c(h).
@@ -48,7 +48,7 @@ def main(mu, h, targets, nmax=5, mapped=True, rmax=0.4):
     sol = HexSolver(cell, m)
     st = sol.solve(R0=m.hex_lower_branch_guess())
     zmax = lambda s: s.grid().max()
-    stop = (lambda s: s.R > rmax) if depth is None else (lambda s: s.R > rmax or -s.grid().min() > 0.6 * depth)
+    stop = (lambda s: s.R > rmax) if depth is None else (lambda s: s.R > rmax or -s.grid().min() > 0.8 * depth)
     br, folds = sol.continuation(st, ds=0.012 * b, steps=600, direction=-1,
                                  eps_range=(-1, max(targets) + 0.01), stop=stop)
     esn, Rsn = refine_fold(br, folds[0])
@@ -84,7 +84,7 @@ def main(mu, h, targets, nmax=5, mapped=True, rmax=0.4):
               f"cT {cT:.5f} pred {p0:.5f} ratio {cT / p0:.5f} cL/cT {cL / cT:.4f} | pinned cT {cT1:.5f} "
               f"pred {p1:.5f} ratio {cT1 / p1:.5f} cL/cT {cL1 / cT1:.4f}", flush=True)
     tag = "inf" if depth is None else f"{h:g}"
-    out = Path(__file__).resolve().parents[1] / "data" / f"depth_phonons_mu{mu:g}_h{tag}.npz"
+    out = Path(__file__).resolve().parents[1] / "data" / f"depth_phonons_mu{mu:g}_h{tag}_n{nmax}.npz"
     np.savez(out, columns=np.array(["mu", "h", "eps", "kc", "kp_star", "R", "zeta_max",
                                     "zeta_min_abs", "cT", "cL", "cT_pred", "R_pinned",
                                     "cT_pinned", "cL_pinned", "cT_pred_pinned"]),
