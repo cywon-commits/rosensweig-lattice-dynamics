@@ -538,7 +538,8 @@ def stress_free_kp(model, u0, kp0=1.0, h=0.01, tol=1e-5, maxit=8, verbose=False)
     return kp, y, dict(E=e0, dE=(ep - em) / (2 * h), d2E=(ep - 2 * e0 + em) / h**2, h=h)
 
 
-def long_wave_speeds(model_fn, mesh, u, kp, lam=0.0, de=0.005, dkp=0.005, verbose=False, r0=1.0):
+def long_wave_speeds(model_fn, mesh, u, kp, lam=0.0, de=0.005, dkp=0.005, verbose=False, r0=1.0,
+                     method="hf", eta=0.002):
     """Acoustic speeds (c_T, c_L) of the hexagon lattice from its long-wave elasticity:
 
         m c_T^2 = E_sh'' / 4 - kp E' / 4,     m c_L^2 = (kp^2 E'' + E_sh'') / 4 - kp E' / 2,
@@ -547,7 +548,15 @@ def long_wave_speeds(model_fn, mesh, u, kp, lam=0.0, de=0.005, dkp=0.005, verbos
     of the relaxed lattice under the pure shear F = diag(1 + e, 1 - e) (C2v), and m the
     kinetic coefficient of a uniform translation (BEMHex.mass). Derivation: W(F) = det F E
     expanded about the (pre-stressed) state; isotropic in strain by hexagonal symmetry.
-    model_fn(mesh) -> BEMHex on that mesh (same mu, eps)."""
+    model_fn(mesh) -> BEMHex on that mesh (same mu, eps).
+
+    method "hf" (default) takes the derivatives from the stresses dE/dkp and dE_sh/de at fixed
+    nodal shape (Hellmann-Feynman; central differences of step eta in kp or e at the solved
+    states), differenced once between the solved states; "energy" differences the energies of
+    the solved states twice. The discrete energy (path integral of the collocation residual) is
+    not exactly the potential of the residual, so "energy" carries a first-order error from the
+    shape (it fails for tall, sharp spikes: mu = 10 upper branch); "hf" does not. Both are
+    returned (keys *_energy); c_T, c_L use `method`."""
     from .mesh import deformed, interpolate
     base = model_fn(mesh)
     y0 = np.r_[u, lam]
@@ -557,26 +566,36 @@ def long_wave_speeds(model_fn, mesh, u, kp, lam=0.0, de=0.005, dkp=0.005, verbos
     if not ok:
         raise RuntimeError("static solve failed at the base kp")
     dydk = base.dy_dkp(y0, kp)
+    Sk = {}
     for s in (-1, 0, 1):
         yp = y0 + s * dkp * dydk
         yy, ok, _ = base.solve(yp[:-1], kp + s * dkp, lam0=yp[-1])
         if not ok:
             raise RuntimeError(f"static solve failed at kp = {kp + s * dkp}")
-        Ek[s] = base.energy(yy, kp + s * dkp)
+        k = kp + s * dkp
+        Ek[s] = base.energy(yy, k)
+        if method == "hf":
+            Sk[s] = (base.energy(yy, k + eta) - base.energy(yy, k - eta)) / (2 * eta)
         if s == 0:
             y0 = yy
     E0 = Ek[0]
-    dE = (Ek[1] - Ek[-1]) / (2 * dkp)
-    d2E = (Ek[1] - 2 * E0 + Ek[-1]) / dkp**2
-    Es = {}
+    dE_en = (Ek[1] - Ek[-1]) / (2 * dkp)
+    d2E_en = (Ek[1] - 2 * E0 + Ek[-1]) / dkp**2
+    Es, Ss = {}, {}
+
+    def volume(md, y):
+        return np.ones(md.N) @ (md.fe["Mc"] @ (md.E @ y[:-1])) / md.mesh.lat.area
+
+    def sheared(e):
+        dm = deformed(mesh, np.diag([1 + e, 1 - e]))
+        dm.group = "c2v"
+        return model_fn(dm)
+
     # the sheared states are solved in the C2v-reduced discretisation; its undeformed energy
     # differs from the C6v one by a small discretisation offset (the quadrature is not exactly
     # C6v-symmetric), which 1/de^2 would amplify: take the reference from C2v as well
     for s in (-1, 0, 1):
-        F = np.diag([1 + s * de, 1 - s * de])
-        dm = deformed(mesh, F)
-        dm.group = "c2v"
-        md = model_fn(dm)
+        md = sheared(s * de)
         # predictor: the undeformed surface evaluated at x_ref = x + w(r) (F^-1 x - x),
         # w = 1 - exp(-(r/r0)^2): the peak keeps its (round) shape, the far field follows the
         # lattice (an affinely sheared tip is far from equilibrium for sharp peaks)
@@ -589,11 +608,22 @@ def long_wave_speeds(model_fn, mesh, u, kp, lam=0.0, de=0.005, dkp=0.005, verbos
         if not ok:
             raise RuntimeError("shear solve failed")
         Es[s] = md.energy(yy, kp)
+        if method == "hf":
+            mp, mm = sheared(s * de + eta), sheared(s * de - eta)
+            Ss[s] = (mp.energy(yy, kp) - mm.energy(yy, kp)
+                     + yy[-1] * (volume(mp, yy) - volume(mm, yy))) / (2 * eta)
         if verbose:
-            print(f"  shear {s * de:+.3f}: E {Es[s]:.8e}", flush=True)
-    d2s = (Es[1] - 2 * Es[0] + Es[-1]) / de**2
+            print(f"  shear {s * de:+.3f}: E {Es[s]:.8e}" + (f" sigma {Ss[s]:+.6e}" if Ss else ""), flush=True)
+    d2s_en = (Es[1] - 2 * Es[0] + Es[-1]) / de**2
+    if method == "hf":
+        dE, d2E, d2s = Sk[0], (Sk[1] - Sk[-1]) / (2 * dkp), (Ss[1] - Ss[-1]) / (2 * de)
+    elif method == "energy":
+        dE, d2E, d2s = dE_en, d2E_en, d2s_en
+    else:
+        raise ValueError(method)
     m = base.mass(y0, kp)
     cT2 = (d2s / 4 - kp * dE / 4) / m
     cL2 = ((kp**2 * d2E + d2s) / 4 - kp * dE / 2) / m
-    out.update(E=E0, E_c2v=Es[0], dE=dE, d2E=d2E, d2E_shear=d2s, m=m, cT=np.sqrt(cT2), cL=np.sqrt(cL2), y=y0)
+    out.update(E=E0, E_c2v=Es[0], dE=dE, d2E=d2E, d2E_shear=d2s, m=m, cT=np.sqrt(cT2), cL=np.sqrt(cL2),
+               dE_energy=dE_en, d2E_energy=d2E_en, d2E_shear_energy=d2s_en, method=method, y=y0)
     return out
