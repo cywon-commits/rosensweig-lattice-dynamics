@@ -380,7 +380,8 @@ def mass_weights(mesh, nq=6):
 def fe_operators(mesh, nq=3):
     """P2 finite-element operators on the (straight-sided) mesh, for weak forms:
     Gx, Gy (sparse, Ne*nq^2 x N): nodal values -> d/dx, d/dy at the quadrature points;
-    w (Ne*nq^2): quadrature weights (dx dy); Mc: consistent mass matrix and its LU (Mlu).
+    w (Ne*nq^2): quadrature weights (dx dy); Mc: consistent mass matrix and its LU (Mlu);
+    Nm: nodal values -> values at the quadrature points (for Bloch derivatives).
     A weak residual r_i = int phi_i g is turned into nodal values by Mc^-1 r (the L2
     projection), which keeps the full grid-scale stiffness of the weak operator."""
     if hasattr(mesh, "_fe"):
@@ -406,7 +407,8 @@ def fe_operators(mesh, nq=3):
     Nm = csr_matrix((np.broadcast_to(N[None], dx.shape).ravel(), (rows, cols)), shp)
     w = (np.abs(det)[:, None] * RW[None]).ravel()
     Mc = csc_matrix(Nm.T @ (Nm.multiply(w[:, None])))
-    mesh._fe = dict(Gx=Gx, Gy=Gy, GxT=Gx.T.tocsr(), GyT=Gy.T.tocsr(), w=w, Mc=Mc, Mlu=splu(Mc))
+    mesh._fe = dict(Gx=Gx, Gy=Gy, GxT=Gx.T.tocsr(), GyT=Gy.T.tocsr(), w=w, Mc=Mc, Mlu=splu(Mc),
+                    Nm=Nm.tocsr())
     return mesh._fe
 
 

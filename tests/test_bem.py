@@ -203,3 +203,37 @@ def test_interpolate_between_meshes():
     assert np.abs(interpolate(a, f(a.xy), b.xy) - f(b.xy)).max() < 3e-3
     pts = np.random.default_rng(0).uniform(-20, 20, (200, 2))
     assert np.abs(interpolate(a, f(a.xy), pts) - f(pts)).max() < 3e-3
+
+
+# ------------------------------------------------------------ Bloch DN operators
+from rosensweig_ld.bem.dn import BEMSurfaceQ
+
+
+@pytest.mark.parametrize("q", [(0.21, 0.07), (0.5, 0.0)])
+def test_bloch_dn_flat_and_wavy(q):
+    """Flat surface: G_q acts on the periodic part of exp(i(q+G).x) as |q+G|. Wavy surface:
+    phi = exp(i k.x +- |k| z), k = q + G, gives (|k| -+ i k.grad zeta) psi."""
+    q = np.asarray(q)
+    m = HexMesh(10, 1.0)
+    x = m.xy
+    B1, B2 = m.lat.b
+    S0 = BEMSurface(m, np.zeros(m.N))
+    Gl, Gu = BEMSurfaceQ(m, np.zeros(m.N), q, S0.D1).dn_matrices()
+    for G in (0 * B1, B1, B1 + B2):
+        k = np.linalg.norm(q + G)
+        f = np.exp(1j * x @ G)
+        for D in (Gl, Gu):
+            assert np.abs(D @ f - k * f).max() < 2e-3 * k
+    z = 0.3 * (np.cos(x @ B1) + np.cos(x @ B2) + np.cos(x @ (B1 + B2)))
+    gx = -0.3 * (B1[0] * np.sin(x @ B1) + B2[0] * np.sin(x @ B2) + (B1 + B2)[0] * np.sin(x @ (B1 + B2)))
+    gy = -0.3 * (B1[1] * np.sin(x @ B1) + B2[1] * np.sin(x @ B2) + (B1 + B2)[1] * np.sin(x @ (B1 + B2)))
+    S0 = BEMSurface(m, z)
+    Gl, Gu = BEMSurfaceQ(m, z, q, S0.D1).dn_matrices()
+    k = q + B1
+    kn = np.linalg.norm(k)
+    gz = k[0] * gx + k[1] * gy
+    e = np.exp(1j * x @ B1)                       # periodic part of exp(i k.x)
+    pl, pu = e * np.exp(kn * z), e * np.exp(-kn * z)
+    el = np.abs(Gl @ pl - (kn - 1j * gz) * pl).max() / np.abs(pl).max()
+    eu = np.abs(Gu @ pu - (kn + 1j * gz) * pu).max() / np.abs(pu).max()
+    assert max(el, eu) < 5e-3
