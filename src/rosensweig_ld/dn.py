@@ -135,12 +135,29 @@ class Ctx:
                 + self._mult(dy, 1j * self.K0[..., 1], 1j * self.Kq[..., 1]))
 
 
-def dn_apply(ctx, zeta, psi, order=8):
-    """G(zeta) psi for the deep region below z = zeta (Craig-Sulem field expansion).
+def layer_factor(k, h, r=0.0):
+    """T(k) = c'(0)/(k c(0)) of the mode c(z) of a layer -h < z < 0 over a half-space whose
+    permeability ratio to the layer is r (c continuous, c' jumps by the factor 1/r):
+    T = (tanh(kh) + r) / (1 + r tanh(kh)). r = 0: rigid (or field-free) bottom, T = tanh(kh);
+    h = None or inf: deep, T = 1."""
+    if h is None or np.isinf(h):
+        return np.ones_like(np.asarray(k, float))
+    t = np.tanh(np.asarray(k, float) * h)
+    return (t + r) / (1.0 + r * t)
 
-    psi(x) = sum_n zeta^n/n! |D|^n A, G psi = sum_n zeta^n/n! |D|^{n+1} A
-             - sum_n grad(zeta^{n+1}/(n+1)!) . grad(|D|^n A), solved order by order for A.
+
+def dn_apply(ctx, zeta, psi, order=8, layer=None):
+    """G(zeta) psi for the region below z = zeta (Craig-Sulem field expansion).
+
+    psi(x) = sum_n zeta^n/n! |D|^n T_n A, G psi = sum_n zeta^n/n! |D|^{n+1} T_{n+1} A
+             - sum_n grad(zeta^{n+1}/(n+1)!) . grad(|D|^n T_n A), solved order by order for A,
+    with T_n = 1 (n even) and T_n = T(|D|) (n odd): the Taylor coefficients at z = 0 of the
+    layer mode c(z) (`layer_factor`). layer = None: deep (T = 1); otherwise (h, r).
     """
+    if layer is None:
+        t0 = tq = None
+    else:
+        t0, tq = layer_factor(ctx.a0, *layer), layer_factor(ctx.aq, *layer)
     zn = [Dual(np.ones_like(zeta.v)), zeta]
     for n in range(2, order + 2):
         zn.append(zn[-1] * zeta * (1.0 / n))
@@ -161,18 +178,24 @@ def dn_apply(ctx, zeta, psi, order=8):
         t = 0 if _isz(Fk[1]) else np.fft.ifft2(sq * Fk[1])
         return Dual(v, t)
 
-    def Pw(n, k):  # |D|^n A_k
+    def sym0(n):
+        return ctx.a0**n if (t0 is None or n % 2 == 0) else ctx.a0**n * t0
+
+    def symq(n):
+        return ctx.aq**n if (tq is None or n % 2 == 0) else ctx.aq**n * tq
+
+    def Pw(n, k):  # |D|^n T_n A_k
         if n == 0:
             return A[k]
         if (n, k) not in P:
-            P[(n, k)] = _inv(F(k), ctx.a0**n, ctx.aq**n)
+            P[(n, k)] = _inv(F(k), sym0(n), symq(n))
         return P[(n, k)]
 
     def gradP(n, k):
         if (n, k) not in gP:
             Fk = F(k)
-            gP[(n, k)] = tuple(_inv(Fk, 1j * ctx.K0[..., i] * ctx.a0**n,
-                                    1j * ctx.Kq[..., i] * ctx.aq**n) for i in (0, 1))
+            gP[(n, k)] = tuple(_inv(Fk, 1j * ctx.K0[..., i] * sym0(n),
+                                    1j * ctx.Kq[..., i] * symq(n)) for i in (0, 1))
         return gP[(n, k)]
 
     for j in range(1, order + 1):
@@ -193,22 +216,51 @@ def dn_apply(ctx, zeta, psi, order=8):
 
 # ------------------------------------------------------------ the model
 class DNModel(Model):
-    def __init__(self, eps=0.0, mu=2.0, order=8, dn="series", ns=24, backend=None):
+    def __init__(self, eps=0.0, mu=2.0, order=8, dn="series", ns=24, backend=None,
+                 depth=None, mu_b=1.0):
         self.eps = float(eps)
         self.mu = float(mu)
         self.order = int(order)
         self.dn = dn
         self.ns = ns
+        self.depth = None if depth is None or np.isinf(depth) else float(depth)
+        self.mu_b = float(mu_b)
+        # lower-region layer data: hydrodynamics (rigid bottom) and magnetostatics
+        # (fluid layer of permeability mu on a half-space of mu_b); None = deep
+        self.layer_h = None if self.depth is None else (self.depth, 0.0)
+        self.layer_m = None if self.depth is None else (self.depth, self.mu_b / self.mu)
         if dn == "mapped":
             from .mapped import MappedDN
             self.backend = backend if backend is not None else MappedDN(ns=ns)
+            self.layer_backends = {}
+            for lay in (self.layer_h, self.layer_m):
+                if lay is not None:
+                    self.layer_backends[lay] = MappedDN(ns=self.backend.ns, depth=lay[0],
+                                                        bottom=lay[1])
             self.bloch_form = "direct"  # see bloch.py: keeps the Goldstone modes exact
         else:
             self.backend = None
-        self.A_m = 2.0 * np.sqrt(RHO * GRAV * SIGMA) * (1.0 + self.eps)
-        self.H_i = np.sqrt(self.A_m * (self.mu + 1) / (self.mu * (self.mu - 1) ** 2))
         self.beta = (self.mu - 1) / (self.mu + 1)
+        self.kc, Hc2 = self.critical()
+        self.H_i = np.sqrt(Hc2 * (1.0 + self.eps))
+        # coefficient of |k| in L at the critical wavenumber (= 2 (1 + eps) in the deep layer)
+        self.A_m = self.H_i**2 * self.magnetic_symbol(self.kc) / self.kc
         self._cache = {}
+
+    def magnetic_symbol(self, k):
+        """M(k) with L(k) = rho g + sigma k^2 - H_i^2 M(k):
+        M = mu (mu - 1)^2 k T_m / (mu T_m + 1), T_m the magnetic layer factor (1 if deep)."""
+        k = np.abs(np.asarray(k, float))
+        T = layer_factor(k, *self.layer_m) if self.layer_m else np.ones_like(k)
+        return self.mu * (self.mu - 1) ** 2 * k * T / (self.mu * T + 1.0)
+
+    def critical(self):
+        """(k_c, H_c^2): onset of the flat-surface instability, min_k (rho g + sigma k^2)/M(k)."""
+        from scipy.optimize import minimize_scalar
+        f = lambda k: (RHO * GRAV + SIGMA * k * k) / self.magnetic_symbol(k)
+        r = minimize_scalar(f, bounds=(1e-3, 20.0), method="bounded",
+                            options=dict(xatol=1e-12))
+        return float(r.x), float(r.fun)
 
     def _base(self, cell, c, Hi=None):
         """Cached q = 0 data of a state: (ctx0, zeta0 grid, A0, xi0 grid)."""
@@ -227,30 +279,40 @@ class DNModel(Model):
         return self._cache[key]
 
     def with_eps(self, eps):
-        return DNModel(eps, self.mu, self.order, self.dn, self.ns, self.backend)
+        return DNModel(eps, self.mu, self.order, self.dn, self.ns, self.backend,
+                       self.depth, self.mu_b)
 
-    def G_apply(self, ctx, zeta, psi):
+    def G_apply(self, ctx, zeta, psi, layer=None):
+        """DN operator of the region below zeta (layer data `layer`, None = deep);
+        called with -zeta and layer None for the (deep) region above, reflected."""
         if self.backend is not None:
-            return self.backend.apply(ctx, zeta, psi)
-        return dn_apply(ctx, zeta, psi, self.order)
+            b = self.backend if layer is None else self.layer_backends[layer]
+            return b.apply(ctx, zeta, psi)
+        return dn_apply(ctx, zeta, psi, self.order, layer)
 
     def L(self, k):
-        return L_flat(k, self.eps)
+        if self.depth is None:
+            return L_flat(k, self.eps)
+        k = np.abs(k)
+        return RHO * GRAV + SIGMA * k**2 - self.H_i**2 * self.magnetic_symbol(k)
 
     def G0(self, k):
-        return np.abs(k)
+        k = np.abs(k)
+        return k if self.depth is None else k * np.tanh(k * self.depth)
 
     # ---------------------------------------------------- building blocks
-    def _dn_matrix(self, ctx, z0, sign=1.0):
+    def _dn_matrix(self, ctx, z0, sign=1.0, layer=None):
         """G(sign * zeta0) on Bloch functions at ctx.q, as a K x K matrix."""
         if self.backend is not None:
-            return self.backend.matrix(ctx, np.ascontiguousarray(sign * z0))
+            b = self.backend if layer is None else self.layer_backends[layer]
+            return b.matrix(ctx, np.ascontiguousarray(sign * z0))
         E = ctx.to_grid(np.eye(ctx.cell.K))
-        out = dn_apply(ctx, Dual(sign * z0), Dual(np.zeros_like(z0), E), self.order)
+        out = dn_apply(ctx, Dual(sign * z0), Dual(np.zeros_like(z0), E), self.order, layer)
         return ctx.to_basis(out.t).T
 
     def _A(self, ctx, z0):
-        return self.mu * self._dn_matrix(ctx, z0, 1.0) + self._dn_matrix(ctx, z0, -1.0)
+        return (self.mu * self._dn_matrix(ctx, z0, 1.0, self.layer_m)
+                + self._dn_matrix(ctx, z0, -1.0))
 
     def _solve(self, A, rhs, ctx):
         """Solve A x = rhs on the basis; at q = 0 the constant mode is dropped."""
@@ -261,12 +323,12 @@ class DNModel(Model):
 
     def _magnetic_residual(self, ctx, zeta, xi, Hi):
         D = Hi * (1.0 - self.mu)  # H_i - H_o
-        return (self.mu * self.G_apply(ctx, zeta, xi)
+        return (self.mu * self.G_apply(ctx, zeta, xi, self.layer_m)
                 + self.G_apply(ctx, -zeta, xi - D * zeta))
 
     def traction(self, ctx, zeta, xi, Hi):
         """f = (mu - 1)/2 (mu H_n^2 + H_t^2) on the fluid side, as a Dual."""
-        gxi = self.G_apply(ctx, zeta, xi)
+        gxi = self.G_apply(ctx, zeta, xi, self.layer_m)
         zx, zy = ctx.grad(zeta)
         xx, xy = ctx.grad(xi)
         s2 = 1.0 + zx * zx + zy * zy
@@ -316,7 +378,7 @@ class DNModel(Model):
     def mobility(self, cell, c, q):
         ctx = Ctx(cell, q)
         z0 = ctx.to_grid(c).real
-        return self._dn_matrix(ctx, z0, 1.0)
+        return self._dn_matrix(ctx, z0, 1.0, self.layer_h)
 
     # ---------------------------------------------------------- utilities
     def traction_grid(self, cell, c, Hi=None):

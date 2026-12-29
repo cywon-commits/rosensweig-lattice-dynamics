@@ -44,9 +44,14 @@ def cheb(N):
 
 
 class MappedDN:
-    def __init__(self, ns=24, depth=1.5, cache=12):
+    """bottom=None: deep region, cut at H = depth + max|zeta| with phi_z = |D| phi.
+    bottom=r: a layer of fixed depth `depth` (bottom at z = -depth) on a half-space of
+    permeability ratio r, phi_z = r |D| phi (r = 0: rigid bottom, Neumann)."""
+
+    def __init__(self, ns=24, depth=1.5, cache=12, bottom=None):
         self.ns = ns
         self.depth = depth
+        self.bottom = bottom
         self.s, self.D = cheb(ns - 1)
         self.D2 = self.D @ self.D
         self._cache = {}
@@ -54,7 +59,9 @@ class MappedDN:
 
     # ------------------------------------------------------------ matrix
     def _fields(self, ctx, z):
-        H = self.depth + np.abs(z).max()
+        H = self.depth if self.bottom is not None else self.depth + np.abs(z).max()
+        if H + z.min() <= 0:
+            raise ValueError("surface touches the bottom")
         a = H + z
         zx, zy = ctx.grad(Dual(z + 0j))
         gx, gy = zx.v.real, zy.v.real
@@ -70,7 +77,7 @@ class MappedDN:
         G: K x K DN matrix on Bloch functions; Phi: (K, ns, K) interior solutions for the
         basis Dirichlet data; P: K x (K ns) = L A^{-1} (output functional through the solve).
         """
-        key = (z.tobytes(), tuple(np.round(ctx.q, 15)), id(ctx.cell))
+        key = (z.tobytes(), tuple(np.round(ctx.q, 15)), id(ctx.cell), self.bottom, self.depth)
         if key in self._cache:
             return self._cache[key]
         cell = ctx.cell
@@ -88,11 +95,12 @@ class MappedDN:
         A += np.kron(C(bx**2 + by**2 - divb), sp1[:, None] * D)
         A += np.kron(C(bx**2 + by**2), (sp1**2)[:, None] * D2)
         A += np.kron(C(4.0 / a**2), D2)
+        rb = 1.0 if self.bottom is None else float(self.bottom)
         top = np.arange(K) * ns
         bot = top + ns - 1
         A[top] = 0.0
         A[top, top] = 1.0
-        A[bot] = np.kron(C(2.0 / a), D[-1][None, :]) - np.kron(np.diag(np.sqrt(kk) + 0j), Is[-1][None, :])
+        A[bot] = np.kron(C(2.0 / a), D[-1][None, :]) - np.kron(np.diag(rb * np.sqrt(kk) + 0j), Is[-1][None, :])
         R = np.zeros((K * ns, K), complex)
         R[top, np.arange(K)] = 1.0
         Cf = C(2.0 * (1.0 + gx**2 + gy**2) / a)

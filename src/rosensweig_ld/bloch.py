@@ -109,7 +109,10 @@ def acoustic_speeds(state, qmag=1e-2, angle=0.0, form=None):
     return np.sqrt(w2[iT] + 0j).real / qmag, np.sqrt(w2[iL] + 0j).real / qmag
 
 
-def phonon_prediction(model, kp=1.0):
-    """(I-3): c_T^2 = L''(kp) G0(kp) / (8 rho), c_L = sqrt3 c_T (deep layer, L'' = 2 sigma)."""
-    cT = np.sqrt(2.0 * model.G0(kp) / (8.0 * RHO))
+def phonon_prediction(model, kp=1.0, dk=1e-3):
+    """(I-3): c_T^2 = L''(kp) G0(kp) / (8 rho), c_L = sqrt3 c_T. In the deep layer L'' = 2 sigma;
+    at finite depth (I-4) L'' carries the field through the magnetic symbol (taken by a
+    central difference of model.L)."""
+    L2 = (model.L(kp + dk) - 2.0 * model.L(kp) + model.L(kp - dk)) / dk**2
+    cT = np.sqrt(L2 * model.G0(kp) / (8.0 * RHO))
     return cT, np.sqrt(3.0) * cT
