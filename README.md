@@ -20,7 +20,7 @@ Units rho = g = sigma = 1 (k_c = 1); reduced field eps via A_m = 2 sqrt(rho g si
 | --- | --- |
 | `src/rosensweig_ld/` | flat-surface operator, cubic magnetic vertex, O(R) Bloch matrices, transmission-problem traction; spectral hexagonal cell (`lattice`), static solver with continuation (`static`), Bloch eigenproblem (`bloch`), conservative toy model (`toy`), full DN model with finite-mu magnetostatics (`dn`), non-perturbative mapped Fourier-Chebyshev DN solver (`mapped`) |
 | `tests/` | unit tests reproducing the analytic results (any new solver must keep these green) |
-| `scripts/` | runs (`toy_phonons.py` -> `data/toy_phonons.npz`; `dn_phonons.py MU [NMAX] [--mapped]` -> `data/dn_phonons_muMU*.npz`) |
+| `scripts/` | runs (`toy_phonons.py` -> `data/toy_phonons.npz`; `dn_phonons.py MU [NMAX] [--mapped]` -> `data/dn_phonons_muMU*.npz`; `bem_*.py` BEM branches, speeds and Bloch spectra; `depth_phonons.py`, `dn_viscous.py`) |
 | `data/` | outputs (NPZ) with parameters, seeds, commit hash |
 | `figures/` | one script per paper figure |
 | `manuscript/` | REVTeX source |
@@ -38,8 +38,10 @@ pytest
 | `test_bragg_gap_1d.py` | 1D Bragg gap g k_c^2 R [1/4 - eps + beta (1 + eps)] |
 | `test_kpoint_dirac.py` | C3v Dirac doublet at Theta = 0; gap 2 sqrt3 t sin(Theta/3) |
 | `test_toy_lattice.py` | spectral solver on the toy model: flat dispersion, Goldstone pair, Gamma labels E1/A1/E2/B1, (I-3) c_T and c_L = sqrt3 c_T on the stress-free lattice, triad-phase mode, saddle node with A1 softening (I-7) |
-
 | `test_dn_model.py` | DN series vs exact harmonic trace; traction vs Rayleigh collocation; flat dispersion; Hessian/mobility symmetry; 1D Bragg gap and K-point Dirac levels from the full linearisation vs the O(R) theory; static hexagon near onset (Goldstone, (I-6)); all of these also for the mapped DN backend, plus its exact harmonic trace at k_c zeta_max = 1.3, its linearisation = finite difference of the discrete operator, and translation equivariance on the oversampled grid |
+| `test_bem.py` | periodic Green's function, mesh, BEM DN vs exact traces, static hexagon vs DN, Bloch DN on flat and wavy surfaces, Bloch spectrum vs DN model |
+| `test_finite_depth.py` | layer DN (series, mapped) vs exact layer harmonic, layer factor limits, flat dispersion, deep limit, static hexagon at h = 0.8 series = mapped |
+| `test_c3v_sector.py` | C3v basis, unforced C3v = C6v, linear response of Theta to a C6v-breaking pressure |
 
 ## Solver structure
 
@@ -131,7 +133,7 @@ mu_r = 2), and the Fourier resolution converges slowly or not at all:
 These need a discretisation that resolves the tip locally (boundary integral with
 adaptive panels), as planned for this case.
 
-## Boundary-element DN (`rosensweig_ld.bem`, in progress)
+## Boundary-element DN (`rosensweig_ld.bem`)
 
 For tip-dominated surfaces the DN operators are computed by collocation BEM on the surface
 itself (`pip install -e .[bem]`: scipy, numba):
@@ -238,7 +240,110 @@ Two numerical points this needed: the finite-difference JVP step must be small
 a predictor that keeps the peak round. The shear reference energy is taken in the same
 C2v-reduced discretisation (offset vs C6v: 0.1-1 % of E_sh'').
 
+
+Bloch modes on the mesh (`bem.bloch.BEMBloch`, `scripts/bem_bloch.py`). The periodic part of
+a mode exp(i q.x) v is solved with Bloch-phase kernels (single layer e^{-iq.d} G_q, double
+layer e^{-iq.d} dG_q/dn; free terms from the q = 0 operator), the FE tension with d/dx -> d/dx
++ i q_x, and the continuum shape derivative of the traction. Checks: on a flat surface
+omega^2 = k L(k) G0 to 1e-4; on the mu_r = 1.5 hexagon at eps = 0 (n 12, p 1.2) the lowest
+omega^2 at q = 0.25, M and K agree with the DN model (nmax 6) to 1e-4 (K doublet split 5e-5),
+imaginary parts ~1e-10; ~40 s per q at N = 1728 (`tests/test_bem.py::test_bloch_dn_*`).
+The discrete problem is not translation invariant, so the Goldstone pair sits off zero by the
+discretisation error; `BEMBloch.goldstone()` computes R = U''_0 t for the translations t once
+per state and removes it with a rank-2 correction (both spectra are written).
+mu_r = 3, eps = -0.003 (`data/bem_bloch_mu3_n16_p1.4_eps-0.003.npz`, N = 3072, ~2 min per q):
+
+| q | omega^2 T / L (corrected) | uncorrected | c_T, c_L = omega/q |
+|---|---|---|---|
+| 0.02 Gamma-M | 0.00008 / 0.00022 | 0.0052 / 0.0053 | 0.452 / 0.748 |
+| 0.05 | 0.00051 / 0.00138 | 0.0056 / 0.0064 | 0.451 / 0.743 |
+| 0.1 | 0.0020 / 0.0053 | 0.0071 / 0.0101 | 0.446 / 0.731 |
+| 0.25 | 0.0104 / 0.0271 | 0.0154 / 0.0304 | 0.408 / 0.659 |
+| M | 0.0210 / 0.1226 | 0.0257 / 0.1265 | |
+| K | 0.0789 / 0.0797 (+ 0.0450) | 0.0836 / 0.0837 | |
+
+The small-q slopes reproduce the Hellmann-Feynman speeds of the same state (c_T 0.4524,
+c_L 0.7484) to 0.03 %; on n 20 (N = 4800) c_T(q = 0.02) = 0.4522 and the Goldstone residual
+|U''_0 t|/|t| halves (0.366 -> 0.181), i.e. it is discretisation error. The correction only
+matters below q ~ 0.25 (at M and K it shifts omega^2 by 2-5 %, comparable to the remaining
+mesh error there). n 20 needs ~14 GB for the dense complex q-operators, more than this machine
+has (the run was killed after q = 0.02).
+mu_r = 10 is not yet possible: on the upper-branch states (eps = -0.30, n 20 p 2.2; eps = 0.2,
+n 20 p 2.6) the Goldstone residual is 133 and 281 (relative), concentrated on the nodes within
+0.006 of the tip, and comes equally from the tension and traction linearisations. The
+continuum shape derivative does not hold at that tip resolution (the static solve and the HF
+stresses, which never linearise the shape, are unaffected). Needed: either the exact derivative
+of the discrete operator (as for the mapped DN) or a much finer tip grading, with an iterative
+(matrix-free) eigen-solver for the memory.
+
+## Finite depth (I-4) (`DNModel(..., depth=h, mu_b=1)`, `scripts/depth_phonons.py`)
+
+Layer of depth h on a non-magnetic bottom (mu_b = 1): L(k) = 1 + k^2 - H^2 M(k) with the layer
+factor T = (tanh kh + r)/(1 + r tanh kh), r = mu_b/mu in the magnetic lower region and r = 0
+(rigid bottom) for the mobility G0 = k tanh kh; the DN series multiplies the odd orders by T,
+and the mapped DN gets the Robin row phi_z = r |D| phi at z = -h. Tests
+(`tests/test_finite_depth.py`): layer DN vs the exact layer harmonic, flat dispersion, deep
+limit, static hexagon series = mapped. mu_r = 1.5, mapped DN, nmax 4 (stress-free c_T vs
+(I-3) c_T^2 = L''(kp) G0(kp)/8 at kp*):
+
+| h | k_c | eps_sn | eps | c_T (pred) | c_L/c_T | pinned c_T |
+|---|---|---|---|---|---|---|
+| inf | 1 | -0.0070 | 0 / 0.1 | 0.4932 (0.4988) / 0.4934 (0.4933) | 1.710 / 1.720 | 0.4931 / 0.4760 |
+| 2 | 1.0114 | -0.0073 | 0 / 0.1 | 0.4948 (0.4981) / 0.5001 (0.4930) | 1.690 / 1.619 | 0.4950 / 0.4849 |
+| 0.7 | 1.0587 | -0.0116 | 0 / 0.05 | 0.4057 (0.3959) / 0.4096 (0.3911) | 1.544 / 1.377 | 0.4094 / 0.4105 |
+| 0.5 | 1.0661 | -0.0147 | -0.01 / 0.02 | 0.3507 (0.3433) / 0.3503 (0.3384) | 1.496 / 1.329 | 0.3559 / 0.3543 |
+
+- The depth lowers c_T through G0 = k tanh kh, and (I-3) at kp* captures it to 1-5 % (the
+  residual grows as the layer gets shallower and with eps).
+- Along the branch c_T changes by < 1 % at every depth: field independence survives finite
+  depth at the level of the nonlinear corrections (linear theory: d ln c_T/d eps = -0.03 at
+  h = 0.5, changing sign near h = 1).
+- c_L/c_T falls below sqrt3 and decreases with field. A likely reason: at finite depth the
+  small-q Bloch spectrum has a third acoustic branch, longitudinal like the L phonon, with
+  speed 0.78 at h = 0.5 and 1.43 at h = 2, close to the shallow-water speed sqrt(g h) = 0.71,
+  1.41 (absent at h = inf, where the long gravity wave is not acoustic). Its repulsion of the
+  L branch would lower c_L; not yet checked quantitatively.
+- Resolution: nmax 5 at h = 0.7 gives c_T = 0.40577 / 0.40960 (eps 0 / 0.05) against
+  0.4057 / 0.4096 at nmax 4 (`data/depth_phonons_mu1.5_h0.7_n5.npz`).
+
+## Viscosity (I-5) on the DN states (`rosensweig_ld.viscous`, `scripts/dn_viscous.py`)
+
+Flat-surface impedance Z(k, omega) = (rho/k)[(2 nu k^2 - i omega)^2 - 4 nu^2 k^4
+sqrt(1 - i omega/(nu k^2))] in the Bloch problem rho omega^2 h = G[U'' + Delta Z(omega)] h,
+Delta Z = Z + rho omega^2/k applied per reciprocal vector |q + G| (linear viscous layer under
+the curved surface: the boundary-layer correction is O(R)). The phonon root at q = 0.01 along
+Gamma-M is followed as nu varies (nu = c q/Q), against the universal
+law Omega^2 + 4i Omega + 4[sqrt(1 - i Omega) - 1] = Q^2 (Q_c = 0.7625), and against the
+one-mode projection -m omega^2 + sum_G |t_G|^2 Delta Z(|q + G|, omega) + m c^2 q^2 = 0 with the
+curved-state mass m = t^H G^-1 t of the translation mode t:
+
+| state | k_c R | median / max |Omega - universal| | median / max |Omega - projection| |
+|---|---|---|---|
+| mu 1.5, eps -0.0065 (series) | 0.055 | 0.005 / 0.013 | 2e-4 / 8e-4 |
+| mu 1.5, eps 0 (series) | 0.085 | 0.016 / 0.032 | 2e-3 / 0.035 |
+| mu 2, eps 0.1 (mapped) | 0.256 | 0.15 / 0.60 | 2e-4 / 0.030 |
+
+- Near onset the universal law holds to O(R) (1.5 % extra damping at k_c R = 0.085).
+- On the tall cones it fails: at mu 2, eps 0.1 the slow (diffusive) root is 0.66 of the
+  universal one, the two overdamped roots below Q_c merge into one at Omega = -0.18 i (Q = 0.7),
+  and at Q = 6 Omega = 5.13 - 1.86 i against 5.48 - 1.37 i.
+- The one-mode projection reproduces the full Bloch roots to 1e-3 (worst 3e-2 at the fast
+  overdamped root at Q = 0.1): the viscous crossover of the lattice phonon is set by the mass
+  m and the spectral weights |t_G|^2 of the translation mode on the curved state, i.e. by the
+  static shape alone.
+
+## C3v sector (Theta != 0) (`HexSolver(..., sector="C3v")`, `static.Forced`, `static.theta`)
+
+The static solver can run in the C3v-invariant subspace (one complex amplitude per C3v orbit
+pair, real where -O = O), where the triad phase Theta (sum of the first-star phases) is free.
+An external pressure p (`Forced(model, p)`) that breaks C6v sets Theta != 0. Tests
+(`tests/test_c3v_sector.py`): the basis spans all C3v fields; unforced C3v = C6v state; linear
+response Theta = 3 h kp/(R omega_B^2) to 0.02 % (toy) and 0.4 / 1.8 % (DN at k_c R = 0.004 /
+0.021). This is the input for paper II (K-point gap 2 sqrt3 t sin(Theta/3)).
+
 ## Next
 
-Bloch (finite q) on the BEM mesh, finite depth (I-4), viscosity (I-5), and the C3v sector for
-Theta != 0 (paper II).
+- BEM Bloch at mu_r = 10: exact discrete linearisation or finer tip grading, matrix-free eigensolver.
+- Finite depth at larger mu_r (tall cones in a thin layer, mapped DN with oversampling) and
+  the shallow-water/L hybridisation as a function of h.
+- Paper II: K-point gap vs Theta from forced C3v states (DN, then mu_r = 2 mapped).

@@ -1,9 +1,10 @@
 """Finite-q Bloch spectrum of a static hexagon on the BEM mesh (large amplitudes).
 
-    python scripts/bem_bloch.py BRANCH.npz EPS [--q qx,qy;qx,qy;...] [--nev 12]
+    python scripts/bem_bloch.py BRANCH.npz EPS [--q qx,qy;qx,qy;...] [--nev 12] [--mesh n,p]
         -> data/bem_bloch_muMU_nN_pP_epsEPS.npz
 
-The state is the branch point nearest to EPS (re-solved on the same mesh); the lattice is
+The state is the branch point nearest to EPS, re-solved on the same mesh or, with --mesh,
+transferred (P2 interpolation) to the mesh (n, p) and solved there; the lattice is
 pinned at kp = 1 (as the branch). At each q (physical units; default: Gamma-M at 0.1, 0.25,
 M, Gamma-K at 0.25, K) the lowest `nev` omega^2 of G_q U''(q) are written, with the two
 acoustic branches identified by the overlap with the translation modes q_hat.grad zeta0 and
@@ -20,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from rosensweig_ld.bem.mesh import HexMesh
+from rosensweig_ld.bem.mesh import HexMesh, interpolate
 from rosensweig_ld.bem.static import BEMHex
 from rosensweig_ld.bem.bloch import BEMBloch
 
@@ -36,15 +37,22 @@ def commit():
         return "unknown"
 
 
-def main(path, eps_t, qs, nev):
+def main(path, eps_t, qs, nev, mesh=None):
     d = np.load(path)
     mu, n, p = float(d["mu"]), int(d["n"]), float(d["p"])
     first = int(d["folds"][-1]) if "folds" in d.files and len(d["folds"]) else 0
     i = first + int(np.argmin(np.abs(d["eps"][first:] - eps_t)))
     eps = float(d["eps"][i])
-    m = BEMHex(HexMesh(n, p), mu=mu, eps=eps, tension=str(d["tension"]) if "tension" in d.files else "fe")
+    ten = str(d["tension"]) if "tension" in d.files else "fe"
+    m = BEMHex(HexMesh(n, p), mu=mu, eps=eps, tension=ten)
     y0 = d["y"][i]
-    y, ok, _ = m.solve(y0[:-1], 1.0, lam0=y0[-1])
+    u0 = y0[:-1]
+    if mesh is not None and (mesh[0], mesh[1]) != (n, p):
+        ma = m
+        n, p = int(mesh[0]), float(mesh[1])
+        m = BEMHex(HexMesh(n, p), mu=mu, eps=eps, tension=ten)
+        u0 = interpolate(ma.mesh, ma.E @ u0, m.mesh.xy)[m.rep]
+    y, ok, _ = m.solve(u0, 1.0, lam0=y0[-1])
     assert ok
     R = m.R(y[:-1], 1.0)
     print(f"mu {mu} n {n} p {p} eps {eps:.5f} R {R:.5f} N {m.mesh.N}", flush=True)
@@ -97,4 +105,6 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     opt = lambda k, dflt: (a[a.index(k) + 1] if k in a else dflt)
     qs = QDEF if "--q" not in a else [tuple(float(v) for v in s.split(",")) for s in opt("--q", "").split(";")]
-    main(a[0], float(a[1]), qs, int(opt("--nev", 12)))
+    ms = opt("--mesh", None)
+    main(a[0], float(a[1]), qs, int(opt("--nev", 12)),
+         None if ms is None else tuple(float(v) for v in ms.split(",")))
