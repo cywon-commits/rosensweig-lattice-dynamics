@@ -21,6 +21,7 @@ frequencies (zone boundary, optical branches) are what this module is for.
 """
 
 import numpy as np
+from scipy.linalg import lu_factor, lu_solve
 from scipy.sparse import diags
 
 from .dn import BEMSurface, BEMSurfaceQ
@@ -158,10 +159,24 @@ class BEMBloch:
         self.gold_residual = np.linalg.norm(R, axis=0) / np.linalg.norm(T, axis=0)
         return self._gold
 
-    def _hessian(self, V=None):
+    def _hessian(self, V=None, block=512):
+        """U''(q) V, assembled in column blocks (the Dual temporaries are N x block)."""
+        N = self.N
+        if V is None:
+            H = np.empty((N, N), complex)
+            for j in range(0, N, block):
+                E = np.zeros((N, min(block, N - j)), complex)
+                E[j + np.arange(E.shape[1]), np.arange(E.shape[1])] = 1.0
+                H[:, j:j + E.shape[1]] = self._hessian_cols(E)
+            return H
+        V = np.asarray(V, complex)
+        if V.shape[1] > block:
+            return np.hstack([self._hessian_cols(V[:, j:j + block]) for j in range(0, V.shape[1], block)])
+        return self._hessian_cols(V)
+
+    def _hessian_cols(self, V):
         m, ops, kp = self.model, self.ops, self.kp
         N = self.N
-        V = np.eye(N, dtype=complex) if V is None else np.asarray(V, complex)
         zeta = Dual(ops["z"], V)
         # static magnetic potential (value), then its Bloch tangent
         rhs = m.Dh * (ops["Gu"] @ ops["z"][m.rep])
@@ -179,7 +194,9 @@ class BEMBloch:
             r[:N] = res.t
             dxi = -np.linalg.solve(B, r)[:N] / kp
         else:
-            dxi = -np.linalg.solve(A, res.t) / kp
+            if getattr(self, "_Alu", None) is None:
+                self._Alu = lu_factor(A)
+            dxi = -lu_solve(self._Alu, res.t) / kp
         xi = Dual(xi_v, dxi)
         f = self._traction(zeta, xi)
         ten = self._tension(zeta)
