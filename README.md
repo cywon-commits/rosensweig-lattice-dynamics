@@ -20,7 +20,7 @@ Units rho = g = sigma = 1 (k_c = 1); reduced field eps via A_m = 2 sqrt(rho g si
 | --- | --- |
 | `src/rosensweig_ld/` | flat-surface operator, cubic magnetic vertex, O(R) Bloch matrices, transmission-problem traction; spectral hexagonal cell (`lattice`), static solver with continuation (`static`), Bloch eigenproblem (`bloch`), conservative toy model (`toy`), full DN model with finite-mu magnetostatics (`dn`), non-perturbative mapped Fourier-Chebyshev DN solver (`mapped`) |
 | `tests/` | unit tests reproducing the analytic results (any new solver must keep these green) |
-| `scripts/` | runs (`toy_phonons.py` -> `data/toy_phonons.npz`; `dn_phonons.py MU [NMAX] [--mapped]` -> `data/dn_phonons_muMU*.npz`; `bem_*.py` BEM branches, speeds and Bloch spectra; `depth_phonons.py`, `dn_viscous.py`) |
+| `scripts/` | runs (`toy_phonons.py` -> `data/toy_phonons.npz`; `dn_phonons.py MU [NMAX] [--mapped]` -> `data/dn_phonons_muMU*.npz`; `bem_*.py` BEM branches, speeds and Bloch spectra; `depth_phonons.py`, `depth_hybrid.py`, `dn_viscous.py`, `kpoint_gap.py`, `kpoint_ring.py`) |
 | `data/` | outputs (NPZ) with parameters, seeds, commit hash |
 | `figures/` | one script per paper figure |
 | `manuscript/` | REVTeX source |
@@ -268,13 +268,21 @@ c_L 0.7484) to 0.03 %; on n 20 (N = 4800) c_T(q = 0.02) = 0.4522 and the Goldsto
 matters below q ~ 0.25 (at M and K it shifts omega^2 by 2-5 %, comparable to the remaining
 mesh error there). n 20 needs ~14 GB for the dense complex q-operators, more than this machine
 has (the run was killed after q = 0.02).
-mu_r = 10 is not yet possible: on the upper-branch states (eps = -0.30, n 20 p 2.2; eps = 0.2,
+mu_r = 10 is not possible this way: on the upper-branch states (eps = -0.30, n 20 p 2.2; eps = 0.2,
 n 20 p 2.6) the Goldstone residual is 133 and 281 (relative), concentrated on the nodes within
 0.006 of the tip, and comes equally from the tension and traction linearisations. The
 continuum shape derivative does not hold at that tip resolution (the static solve and the HF
 stresses, which never linearise the shape, are unaffected). Needed: either the exact derivative
 of the discrete operator (as for the mapped DN) or a much finer tip grading, with an iterative
-(matrix-free) eigen-solver for the memory.
+(matrix-free) eigen-solver for the memory. With the Hessian now assembled in column blocks
+(peak memory ~4 GB at N = 4800) the spectrum was computed: at eps = -0.30, q = 0.02 the
+uncorrected U''(q) has negative eigenvalues of order -5e5 (n 20) and -1.7e6 (n 16), tip
+modes, and the Goldstone residual falls only from 256 (n 16) to 133 (n 20), ~ h^3. The
+Goldstone-corrected acoustic slopes, c_T = 0.347 / 0.351, c_L = 0.61 / 1.29 (n 20 / 16), are
+therefore not usable (HF: 0.374 / 0.519). Refinement cannot close five orders of magnitude;
+the route is the exact discrete derivative of the BEM quadrature with respect to the node
+heights (Bloch-summed), not the continuum shape derivative
+(`data/bem_bloch_mu10_n16_p2.2_eps-0.302.npz`).
 
 ## Finite depth (I-4) (`DNModel(..., depth=h, mu_b=1)`, `scripts/depth_phonons.py`)
 
@@ -341,9 +349,74 @@ An external pressure p (`Forced(model, p)`) that breaks C6v sets Theta != 0. Tes
 response Theta = 3 h kp/(R omega_B^2) to 0.02 % (toy) and 0.4 / 1.8 % (DN at k_c R = 0.004 /
 0.021). This is the input for paper II (K-point gap 2 sqrt3 t sin(Theta/3)).
 
+## K-point Dirac mass beyond leading order (`scripts/kpoint_gap.py`, `scripts/kpoint_ring.py`)
+
+Forced C3v states (B pressure on the first star, `static.Forced`) of the DN model give Theta != 0;
+the Dirac triplet at K is picked by its weight on the plane waves |K + G| = kp/sqrt3. Note: the
+lowest levels at K belong to the 2 kappa shell (|K + G| = 2 kp/sqrt3 = 1.155 kp, close to k_c),
+not to the Dirac triplet.
+
+The three-wave result gap = 2 sqrt3 t sin(Theta/3), with t fixed by the Theta = 0 splitting
+(3t), fails already at small R. The triplet is a three-site ring whose bond has two parts: the
+direct coupling t ~ R through c_k = R e^{i theta_k} and a second-order coupling s ~ R^2 through
+the 2 kappa shell, which uses c_{-i} c_{-j} = R^2 e^{i theta_k} e^{-i Theta}. With
+tau = t + s e^{-i Theta} the levels are d - 2|tau| cos((Theta + 3 arg tau + 2 pi n)/3), so
+
+    splitting at Theta = 0:  3 (t + s),      small-Theta gap:  2 sqrt3 (t - 2 s) sin(Theta/3).
+
+s < 0, so the Dirac mass exceeds the splitting-based estimate by (t - 2s)/(t + s) = 1 + 3|s|/t.
+Lower-branch hexagons (`data/kpoint_ring_mu*.npz`; t, s from the splitting and the gap of a
+weakly forced state):
+
+| mu_r | t/R (DN; O(R) theory) | s/R^2 (DN; O(R) Bloch matrix) | (t - 2s)/(t + s) at k_c R = 0.002 / 0.01 / 0.02 |
+|---|---|---|---|
+| 1.5 | 0.2407; 0.2407 | -2.45; -2.16 | 1.05 (R 0.0017) / 1.41 (0.011) / 1.94 (0.021) |
+| 2 | 0.3412; 0.3416 | -5.68; -5.45 | 1.10 / 1.69 / 3.25 |
+| 3 | 0.4645; 0.4677 | -11.9; -11.8 | 1.22 (R 0.0026) / 3.02 (0.012) / 10.0 (0.024) |
+
+- t agrees with the O(R) coupling (t_K_prediction) to 0.1 % at the smallest R; s/R^2 is
+  constant at small R and is reproduced by the same extraction on the O(R) Bloch matrix to
+  1-12 %: it is second-order perturbation theory in the O(R) problem, not a new vertex.
+- Near the fold of the lower branch t + s nearly cancels (the singlet-doublet splitting almost
+  closes) while t - 2s keeps growing: the ratio reaches 13 at mu 2, eps -0.02.
+- The ring model with t ~ R and s ~ R^2 rescaled by R(Theta)/R(0) reproduces the gap over the
+  whole forced range: to 1-3 % up to Theta = 0.86 on the mu 1.5 upper-branch state
+  (k_c R = 0.084, nmax 4 and 6 identical to 1e-5) and on lower-branch states, 7 % at
+  Theta = 0.87 for mu 2 (mapped, k_c R = 0.133, where the doublet mixes with the 2 kappa
+  doublet: shell weights 0.43). Against the t-only formula the gap is 1.69 / 1.67 times
+  larger at small Theta on these two upper-branch states.
+- `data/kpoint_gap_mu2_eps-0.0196087_n4_mapped.npz`: the forced branch ends at Theta = 1.09
+  (fold in the pressure); the rows from h = 0.25 on are a different (down-hexagon) state.
+
+For paper II: the leading-order Dirac mass 2 sqrt3 t sin(Theta/3) carries a correction factor
+1 + 3|s|/t = 1 + c R with c = 31 (mu 1.5), 50 (mu 2), 77 (mu 3) per unit k_c R at small R.
+
+## Finite depth: the longitudinal phonon and the shallow-water wave (`scripts/depth_hybrid.py`)
+
+Small-q Bloch spectrum on pinned upper-branch states (mapped DN, nmax 4, q = 0.01 along
+Gamma-M) and Rayleigh-Ritz problems on v_L = d zeta0/dx, v_0 = the G = 0 plane wave (mean
+level) and v_A = zeta0 (amplitude):
+
+| state | c_T | sqrt3 c_T | v_L alone | {v_L, v_0} | {v_L, v_0, v_A} | full c_L | full c_sw (sqrt(g h)) |
+|---|---|---|---|---|---|---|---|
+| mu 1.5, h 0.5, eps 0.01 | 0.356 | 0.616 | 0.619 | 0.537 | 0.510 | 0.476 | 0.781 (0.707) |
+| mu 1.5, h 0.7, eps 0.05 | 0.411 | 0.711 | 0.713 | 0.623 | | 0.558 | 0.923 (0.837) |
+| mu 2, h 0.7, eps 0 | 0.415 | 0.719 | 0.793 | 0.660 | 0.617 | 0.528 | 0.923 (0.837) |
+| mu 1.5, h 2, eps 0.1 | 0.485 | 0.840 | 0.924 | 0.901 | 0.855 | 0.785 | 1.428 (1.414) |
+
+- In shallow layers the longitudinal translation alone has the speed sqrt3 c_T (0.3 % at
+  mu 1.5, h 0.5 and 0.7); its coupling to the mean-level wave lowers c_L and raises c_sw above
+  sqrt(g h) (level repulsion). The three trial vectors capture 75 % (mu 1.5, h 0.5) and 54 %
+  (mu 2, h 0.7) of the drop of c_L below sqrt3 c_T; the rest needs a dressed mean-level mode.
+- At h = 2 the mean-level coupling is weak (0.92 -> 0.90), and v_L alone already lies 10 %
+  above sqrt3 c_T: there the departure from sqrt3 is not this mechanism.
+- mu 2 at h = 0.7 behaves like mu 1.5 (c_L/c_T = 1.27).
+
 ## Next
 
-- BEM Bloch at mu_r = 10: exact discrete linearisation or finer tip grading, matrix-free eigensolver.
-- Finite depth at larger mu_r (tall cones in a thin layer, mapped DN with oversampling) and
-  the shallow-water/L hybridisation as a function of h.
-- Paper II: K-point gap vs Theta from forced C3v states (DN, then mu_r = 2 mapped).
+- BEM Bloch at mu_r = 10: blocked (see the BEM section); needs the exact discrete shape
+  derivative of the BEM quadrature.
+- Paper II: carry the second-order coupling s into the Dirac-mass statements (section III/VI);
+  an analytic s from second-order perturbation through the 2 kappa shell.
+- Finite depth: a dressed mean-level mode for the remaining c_L shift; deep-layer limit of the
+  mapped DN with a bottom (h -> inf fails numerically at h = 1e9).

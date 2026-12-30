@@ -9,9 +9,10 @@ can repel. On the pinned (kp = k_c) upper-branch state at EPS, for small q along
 
 - the full Bloch spectrum: the three acoustic branches (T, L, shallow water), with the overlap
   of each eigenvector with the translation modes and its weight on G = 0;
-- the 2 x 2 Rayleigh-Ritz problem on v_L = d zeta0/dx (the longitudinal translation) and
-  v_0 = the G = 0 plane wave: K a = omega^2 M a with K = V^H U'' V, M = V^H G_q^-1 V; its
-  diagonal gives the uncoupled speeds c_L0, c_sw0 and its eigenvalues the coupled ones.
+- Rayleigh-Ritz problems K a = omega^2 M a (K = V^H U'' V, M = V^H G_q^-1 V) on
+  v_L = d zeta0/dx (the longitudinal translation), v_0 = the G = 0 plane wave and v_A = zeta0
+  (amplitude modulation): {v_L, v_0} (diagonal: uncoupled c_L0, c_sw0), {v_L, v_A} and
+  {v_L, v_0, v_A}. Ritz values are upper bounds within the acoustic sector.
 """
 
 import subprocess
@@ -82,29 +83,40 @@ def main(mu, h, eps, nmax, mapped):
         # shallow-water branch: the acoustic eigenvalue (omega/q < 5) with the largest G = 0 weight
         ac = [i for i in range(len(w2)) if 0 < w2[i] < (5 * qm) ** 2 and i not in (iT, iL)]
         isw = max(ac, key=lambda i: w0[i]) if ac else -1
-        # 2 x 2 Rayleigh-Ritz on {v_L, e_0}
+        # Rayleigh-Ritz on {v_L, e_0} and on {v_L, e_0, v_A} (v_A = zeta0: amplitude mode)
         e0 = np.zeros(cell.K, complex)
         e0[cell.i0] = 1.0
-        Vb = np.c_[vL, e0][keep]
+        vA = st.c.astype(complex).copy()
+        vA[cell.i0] = 0.0
         H = model.hessian(cell, st.c, q)[np.ix_(keep, keep)]
         Gm = model.mobility(cell, st.c, q)[np.ix_(keep, keep)]
-        K2 = Vb.conj().T @ H @ Vb
-        M2 = Vb.conj().T @ np.linalg.solve(Gm, Vb)
-        K2, M2 = 0.5 * (K2 + K2.conj().T), 0.5 * (M2 + M2.conj().T)
+
+        def ritz(*vs):
+            Vb = np.column_stack(vs)[keep]
+            K2 = Vb.conj().T @ H @ Vb
+            M2 = Vb.conj().T @ np.linalg.solve(Gm, Vb)
+            K2, M2 = 0.5 * (K2 + K2.conj().T), 0.5 * (M2 + M2.conj().T)
+            lam = np.sort(np.linalg.eigvals(np.linalg.solve(M2, K2)).real)
+            return K2, M2, np.sqrt(np.clip(lam, 0, None)) / qm
+
+        K2, M2, c2 = ritz(vL, e0)
         cL0 = np.sqrt(K2[0, 0].real / M2[0, 0].real) / qm
         csw0 = np.sqrt(K2[1, 1].real / M2[1, 1].real) / qm
-        lam = np.sort(np.linalg.eigvals(np.linalg.solve(M2, K2)).real)
-        c2 = np.sqrt(np.clip(lam, 0, None)) / qm
+        c3 = ritz(vL, e0, vA)[2]
+        cLA = ritz(vL, vA)[2]
         cs = [np.sqrt(w2[i]) / qm if i >= 0 else np.nan for i in (iT, iL, isw)]
-        rows.append([qm, *cs, cL0, csw0, *c2, w0[iL], w0[isw] if isw >= 0 else np.nan])
+        rows.append([qm, *cs, cL0, csw0, *c2, w0[iL], w0[isw] if isw >= 0 else np.nan,
+                     cLA[0], c3[0], c3[1]])
         print(f"  q {qm}: full c_T {cs[0]:.4f} c_L {cs[1]:.4f} c_sw {cs[2]:.4f} (G=0 weight L {w0[iL]:.3f}, "
               f"sw {w0[isw] if isw >= 0 else np.nan:.3f}) | 2x2: uncoupled c_L0 {cL0:.4f} c_sw0 {csw0:.4f} "
-              f"-> {c2[0]:.4f}, {c2[1]:.4f} | sqrt3 c_T {np.sqrt(3) * cs[0]:.4f}", flush=True)
+              f"-> {c2[0]:.4f}, {c2[1]:.4f} | {{L, A}} {cLA[0]:.4f} | {{L, 0, A}} {c3[0]:.4f}, {c3[1]:.4f} | "
+              f"sqrt3 c_T {np.sqrt(3) * cs[0]:.4f}", flush=True)
     out = (Path(__file__).resolve().parents[1] / "data"
            / f"depth_hybrid_mu{mu:g}_h{h:g}_eps{model.eps:.3f}.npz")
     np.savez(out, table=np.array(rows),
              columns=np.array(["q", "cT", "cL", "csw", "cL0_2x2", "csw0_2x2", "c_lo_2x2", "c_hi_2x2",
-                               "G0_weight_L", "G0_weight_sw"]),
+                               "G0_weight_L", "G0_weight_sw", "cL_ritz_LA", "c_lo_ritz_L0A",
+                               "c_hi_ritz_L0A"]),
              mu=mu, h=h, eps=model.eps, R=st.R, kc=cell.kp, nmax=nmax,
              dn="mapped" if mapped else "series", commit=commit(),
              note="pinned upper-branch state; full Bloch acoustic speeds along Gamma-M and the 2x2 "
