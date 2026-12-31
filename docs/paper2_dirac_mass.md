@@ -18,7 +18,9 @@ Scripts and data in this repository:
 At second order in R two first-star pattern waves can carry a K wave a_j to a_i. Their momenta
 must add up to the first-star vector G_k = a_i - a_j. Because G_1 + G_2 + G_3 = 0, the only way is
 G_k = (-G_i) + (-G_j). The path therefore carries the phase -theta_i - theta_j =
-theta_k - Theta: it is the winding w = -2 of Sec. VI and Table II (the second entry of s_a). The
+theta_k - Theta, the winding w = -2 of Sec. VI and Table II. In the six-wave language of paper II
+the part through the 2 kappa triplet is the product c_- c_+^* of two inter-triplet bonds (it
+enters the c_+- column of Table II), and the rest is the w = -2 part of s_a. The
 bond of the three-site ring is then
 
     tau = t + s e^{-i Theta}      (common gauge phase e^{i theta_k} dropped),
@@ -119,6 +121,9 @@ and rescaled with R(Theta) (t ~ R, s ~ R^2), reproduces the gap of the forced DN
 
 ## 5. Proposed changes to the manuscript
 
+Superseded by `docs/paper2_revision_proposal.md`, which is anchored to the manuscript text;
+the drafts below are kept for reference.
+
 (a) Sec. III, replace the sentence "The deviation at finite amplitude is linear in R ... is lost
 at the next order." with:
 
@@ -143,14 +148,9 @@ at the next order." with:
 > $\Delta_{\rm low}(\Th)=\Delta_{\rm up}(\pi-\Th)$ is lost at this order, and the lower pair
 > remains degenerate at $\Th=\pi$ because $\tau$ is then real.
 
-(b) Sec. VI, after "Eq. (gaps) is its first term, the single path w = 1 of s_a", add:
-
-> Its second term, the path $w=-2$ of $s_a$, is the bond $s$ of Eq.~\eqref{eq:gaps2}. Eliminating
-> the second triplet from the six-wave problem to second order gives back the ring of
-> Sec.~\ref{sec:mass}, and with the values of $t$ and $s$ of the first-order problem
-> Eq.~\eqref{eq:gaps2} gives $2.5$ times the leading-order mass at $\kc R=0.084$, against $2.4$.
-> The agreement is of the right size but not quantitative, since the expansion in $R$ is
-> marginal at $\chi=0.5$ and fails at $\chi=1$.
+(b) Sec. VI: see `docs/paper2_revision_proposal.md` (item B). The dominant part of s is the
+path a -> b -> a through the inter-triplet bonds (c_- c_+^*, winding -2), not the w = -2 part of
+s_a; an earlier draft of this item said otherwise.
 
 (c) Sec. VI or App. C, independent check:
 
