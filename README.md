@@ -367,11 +367,18 @@ in `data/bem_bloch_ale_*.npz`, `data/bem_ale_mu10_scan.json`):
   q = 0.02, so that truncation moves c_L by 0.5 %). HF: 0.374, 0.519. The cutoff dependence is
   gone (four digits). c_L at q -> 0 agrees with HF to 1 %, c_T is 4.6 % above it. c_L drops quickly with q because the longitudinal branch
   repels the low breathing branch (omega^2 0.019 at q = 0.02, 0.075 at q = 0.1).
-- Open: one omega^2 < 0 at M and at K (-0.0012, -0.0065), non-degenerate, below the acoustic
-  doublet at K. Either a soft (sqrt3 x sqrt3 type) instability of this upper-branch state near
-  the fold or a remaining tip-discretisation error; not resolved (it needs RC or mesh
-  convergence, each another FD set). The 4.6 % in c_T is also open: at mu_r = 3 the same
-  construction agrees with HF to 0.2 %.
+- RC check (development script, 55 orbits for RC = 0.35):
+
+  | RC | c_T, c_L at q = 0.02 | lowest omega^2 at M | at K (singlet; doublet) |
+  |---|---|---|---|
+  | 0.25 | 0.3914, 0.5233 | -0.0012 | -0.0065; 0.0677, 0.0682 |
+  | 0.35 | 0.3857, 0.5526 | +0.0038 | -0.0014; 0.0655, 0.0661 |
+
+  The negative omega^2 moves towards zero with RC (positive at M), so it is most likely a
+  tip-discretisation error, not a soft mode of the state; the K singlet still needs a larger RC
+  or the (24, 2.2) mesh to settle. The speeds are not converged in RC either: c_T moves towards
+  HF (0.374, now +3 %), c_L away from it (0.519, now +6.5 %). So at mu_r = 10 the BEM Bloch
+  speeds agree with HF to within about 5 %, at the level of the RC dependence.
 
 ## Finite depth (I-4) (`DNModel(..., depth=h, mu_b=1)`, `scripts/depth_phonons.py`)
 
@@ -509,9 +516,9 @@ level) and v_A = zeta0 (amplitude):
 ## Next
 
 - BEM Bloch at mu_r = 10: with node-coordinate exact tip columns and the phased ALE projection
-  the long-wave speeds are cutoff-independent (c_T 0.391, c_L 0.523 vs HF 0.374, 0.519). Open:
-  the single negative omega^2 at M and K (physical soft mode or tip error); check by RC = 0.35
-  and the (24, 2.2) mesh.
+  the long-wave speeds are cutoff-independent and within ~5 % of HF, at the level of their RC
+  dependence (RC 0.25 -> 0.35: c_T 0.391 -> 0.386, c_L 0.523 -> 0.553). The negative K singlet
+  shrinks with RC (-0.0065 -> -0.0014; M turns positive): settle with RC 0.5 or the (24, 2.2) mesh.
 - Paper II: apply `docs/paper2_revision_proposal.md` in the paper II thread.
 - Finite depth: a dressed mean-level mode for the remaining c_L shift; deep-layer limit of the
   mapped DN with a bottom (h -> inf fails numerically at h = 1e9).
