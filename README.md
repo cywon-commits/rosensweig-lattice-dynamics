@@ -389,7 +389,12 @@ weakly forced state):
   (fold in the pressure); the rows from h = 0.25 on are a different (down-hexagon) state.
 
 For paper II: the leading-order Dirac mass 2 sqrt3 t sin(Theta/3) carries a correction factor
-1 + 3|s|/t = 1 + c R with c = 31 (mu 1.5), 50 (mu 2), 77 (mu 3) per unit k_c R at small R.
+1 + 3|s|/t = 1 + c R with c = 31 (mu 1.5), 50 (mu 2), 77 (mu 3) per unit k_c R at small R,
+relative to the splitting at Theta = 0, and 1 + 2|s|/t (88-100 beta k_c R) relative to Eq. (t).
+The bond s is the path through the 2 kappa triplet (~90 %) plus the direct G1 W term
+(`scripts/kpoint_second_order.py`). The nonlinear masses of paper II are reproduced by this
+solver: 0.0559 (chi 0.5) and 0.157 (chi 1, mapped nmax 5) per unit Theta, against 0.0565 and
+0.155. Write-up and proposed manuscript text: `docs/paper2_dirac_mass.md`.
 
 ## Finite depth: the longitudinal phonon and the shallow-water wave (`scripts/depth_hybrid.py`)
 
