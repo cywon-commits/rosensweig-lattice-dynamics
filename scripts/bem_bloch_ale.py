@@ -1,15 +1,15 @@
 """Bloch spectrum of a static BEM hexagon with node-motion (ALE) acoustic dofs (bem.ale).
 
-    python scripts/bem_bloch_ale.py BRANCH.npz EPS [--r r1,r2] [--tip RMAX] [--q qx,qy;...] [--nev 8]
+    python scripts/bem_bloch_ale.py BRANCH.npz EPS [--r r1,r2] [--tip RC] [--q qx,qy;...] [--nev 8]
         -> data/bem_bloch_ale_muMU_nN_pP_epsEPS_rR1_R2.npz
 
 The acoustic part of each Bloch mode is carried by a rigid node shift near the tip (cutoff
 r1, r2, first order in q) and by heights elsewhere; the node-motion responses are exact
 derivatives of the full-mesh discrete residual (2 x 6 full-mesh assemblies, cached in
-data/bem_ale_resp_*.npz). --tip RMAX replaces the continuum Hessian columns of the nodes
-within RMAX of the tip by the exact discrete ones (one full-mesh FD per C6v orbit, cached
-in data/bem_ale_tip_*.npz); it removes the negative tip modes of the continuum tangent at
-mu_r = 10. Direct form omega^2 h = G_q U''_ALE(q) h; acoustic branches by overlap with
+data/bem_ale_resp_*.npz). --tip RC uses node-coordinate dofs within RC of the tip (vertex
+nodes along the static normal, midside nodes vertical) with exact columns (one full-mesh FD
+per C6v orbit, cached in data/bem_ale_tip_*.npz); RC must exceed r2. Needed at mu_r = 10
+(negative tip modes and cutoff-dependent speeds without it). Direct form omega^2 h = G_q U''_ALE(q) h; acoustic branches by overlap with
 q_hat.grad zeta0 and q_perp.grad zeta0.
 """
 
@@ -20,7 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
-from rosensweig_ld.bem.ale import ale_K, ale_operator, ale_responses, bloch_phase, continuum_q0, tip_correction
+from rosensweig_ld.bem.ale import ale_local, ale_K, ale_operator, ale_responses, bloch_phase, continuum_q0, tip_node_correction
 from rosensweig_ld.bem.bloch import BEMBloch
 from rosensweig_ld.bem.mesh import HexMesh
 from rosensweig_ld.bem.static import BEMHex
@@ -62,20 +62,27 @@ def main(path, eps_t, r1, r2, rtip, qs, nev):
     B0 = continuum_q0(BEMBloch(m, y, 1.0, np.array([0.1, 0.0])))
     D = None
     if rtip > 0:
-        f = DATA / f"bem_ale_tip_{tag}_r{rtip:g}.npz"
+        f = DATA / f"bem_ale_tip_{tag}_rc{rtip:g}.npz"
         if f.exists():
-            D = np.load(f)["D"]
+            g = np.load(f)
+            D, EE = g["D"], g["EE"]
         else:
             t0 = time.time()
-            D = tip_correction(m, y, rtip, B0, verbose=True)
-            np.savez_compressed(f, D=D)
+            D, EE = tip_node_correction(m, y, rtip, B0, verbose=True)
+            np.savez_compressed(f, D=D, EE=EE)
             print(f"  tip columns ({time.time() - t0:.0f}s)", flush=True)
-    far = ((1.0 - resp["phi_n"])[:, None] * T).astype(complex)
-    K0 = resp["K_phi"] - (B0._hessian(far).real + (D @ far.real if D is not None else 0.0))
+        Binv = np.linalg.inv(EE)
+        D = D @ Binv                 # height-space correction at q = 0
+    Dfix = D if D is not None else 0.0
+
+    def H0(V):
+        return B0._hessian(np.asarray(V, complex)).real + Dfix @ V
+
+    loc = ale_local(resp, H0, T, mesh.xy)
+    K0 = loc["K0"]
     nT = np.linalg.norm(T, axis=0)
     print(f"  node-motion Goldstone residual |K(0)|/|t| {np.round(np.linalg.norm(K0, axis=0) / nT, 4)} "
-          f"(height form: {np.round(np.linalg.norm(B0._hessian(T.astype(complex)).real + (D @ T if D is not None else 0), axis=0) / nT, 2)})",
-          flush=True)
+          f"(height form: {np.round(np.linalg.norm(H0(T), axis=0) / nT, 2)})", flush=True)
     del B0
     rows, W2 = [], []
     for q in qs:
@@ -84,18 +91,19 @@ def main(path, eps_t, r1, r2, rtip, qs, nev):
         B = BEMBloch(m, y, 1.0, q)
         H = B._hessian()
         if D is not None:
-            H = H + bloch_phase(D, mesh.xy, q)
-        K = ale_K(B, H, T, resp, K0)
-        U = ale_operator(H, K, T, W)
+            H = H + bloch_phase(D @ EE, mesh.xy, q) @ Binv
+        K = ale_K(B, H, T, loc)
+        U = ale_operator(H, K, T, W, mesh.xy, q)
         w2, X = np.linalg.eig(B.mobility() @ U)
         o = np.argsort(w2.real)
         w2, X = w2[o], X[:, o]
         qn = np.linalg.norm(q)
         qh = q / qn
-        tL, tT = T @ qh, T @ np.array([-qh[1], qh[0]])
+        Tq = np.exp(-1j * (mesh.xy @ q))[:, None] * T
+        tL, tT = Tq @ qh, Tq @ np.array([-qh[1], qh[0]])
         Xn = X / np.linalg.norm(X, axis=0)
-        ovL = np.abs(tL @ Xn) / np.linalg.norm(tL)
-        ovT = np.abs(tT @ Xn) / np.linalg.norm(tT)
+        ovL = np.abs(tL.conj() @ Xn) / np.linalg.norm(tL)
+        ovT = np.abs(tT.conj() @ Xn) / np.linalg.norm(tT)
         iL, iT = int(np.argmax(ovL)), int(np.argmax(ovT))
         W2.append(w2[:nev])
         rows.append([q[0], q[1], qn, w2[iT].real, w2[iL].real, ovT[iT], ovL[iL], np.abs(w2[:nev].imag).max()])
@@ -108,7 +116,7 @@ def main(path, eps_t, r1, r2, rtip, qs, nev):
              cols=np.array(["qx", "qy", "q", "w2_T", "w2_L", "overlap_T", "overlap_L", "max_imag"]),
              K0=np.linalg.norm(K0, axis=0) / nT, mu=mu, eps=m.eps, n=n, p=p, r1=r1, r2=r2, rtip=rtip,
              N=mesh.N, branch=str(path), commit=commit(),
-             note="omega^2 of G_q U''_ALE(q) (bem.ale): node-motion acoustic dofs, K(0) subtracted")
+             note="omega^2 of G_q U''_ALE(q) (bem.ale): node-motion acoustic dofs (localised form, phased projection), node-coordinate exact tip columns, K(0) subtracted")
     print("wrote", out)
 
 

@@ -118,24 +118,40 @@ def ale_responses(model, y, r1, r2, order=1, h=1e-6, verbose=False):
     return out
 
 
-def ale_K(bloch, H, T, resp, K0=None):
-    """Response (periodic parts, N x 2) to the Bloch node shift exp(i q.x) e_k, k = x, y."""
-    q = bloch.q
-    xy = bloch.model.mesh.xy
-    e = np.exp(-1j * (xy @ q))
-    Kn = resp["K_phi"].astype(complex)
-    lin = resp["phi_n"].astype(complex)
+def ale_local(resp, H0, T, xy, rcut=2.0):
+    """Node-motion responses minus the q = 0 Hessian of their Eulerian height equivalents
+    (-phi t, -psi_j t): localised at the tip (rows beyond rcut dropped). H0(V) applies the q = 0
+    height Hessian (tip correction included). Returns dict(D_phi, D_psi0, D_psi1, K0) with
+    K0 = D_phi - H0 t the node-motion Goldstone residual."""
+    r = np.linalg.norm(xy, axis=1)
+    mask = (r < rcut).astype(float)[:, None]
+    out = dict(D_phi=(resp["K_phi"] + H0(resp["phi_n"][:, None] * T)) * mask)
     if "K_psi0" in resp:
-        Kn = Kn + 1j * (q[0] * resp["K_psi0"] + q[1] * resp["K_psi1"])
-        lin = lin + 1j * (q[0] * resp["psi0_n"] + q[1] * resp["psi1_n"])
-    K = e[:, None] * Kn - H @ ((1.0 - lin * e)[:, None] * T)
-    return K if K0 is None else K - K0
+        for j in (0, 1):
+            out[f"D_psi{j}"] = (resp[f"K_psi{j}"] + H0(resp[f"psi{j}_n"][:, None] * T)) * mask
+    out["K0"] = out["D_phi"] - H0(T)
+    return out
 
 
-def ale_operator(H, K, T, W):
-    """U''_ALE = H (1 - T P) - K P with P the W-orthogonal projection on the translations."""
-    P = np.linalg.solve(T.T @ (W[:, None] * T), (W[:, None] * T).T)
-    return H - (H @ T) @ P - K @ P
+def ale_K(bloch, H, T, loc):
+    """Response (periodic parts, N x 2) to the Bloch acoustic mode with node motion at the tip:
+    exp(-i q.x) (D_phi + i q_j D_psi_j - K0) - H(q) (exp(-i q.x) t). The localised parts are
+    Bloch-summed by the phase alone; the Eulerian remainder of the mode is the phased translation."""
+    q = bloch.q
+    e = np.exp(-1j * (bloch.model.mesh.xy @ q))
+    Dn = loc["D_phi"].astype(complex) - loc["K0"]
+    if "D_psi0" in loc:
+        Dn = Dn + 1j * (q[0] * loc["D_psi0"] + q[1] * loc["D_psi1"])
+    return e[:, None] * Dn - H @ (e[:, None] * T)
+
+
+def ale_operator(H, K, T, W, xy, q):
+    """U''_ALE = H (1 - Tq P) - K P with Tq = exp(-i q.x) t and P the W-orthogonal projection on
+    Tq. The phase makes the acoustic subspace covariant under the little group of q (it restores
+    the K-point degeneracy)."""
+    Tq = np.exp(-1j * (xy @ q))[:, None] * T
+    P = np.linalg.solve(T.T @ (W[:, None] * T), (W[:, None] * Tq).conj().T)
+    return H - (H @ Tq) @ P - K @ P
 
 
 def continuum_q0(bloch):
@@ -184,3 +200,71 @@ def bloch_phase(D, xy, q):
     """Periodic-part form of a tip-localised correction at Bloch q (nearest images)."""
     e = np.exp(-1j * (xy @ q))
     return (e[:, None] * D) * e.conj()[None, :]
+
+
+def _moved_vertex(mesh, j, dx):
+    """Mesh with vertex dof j moved horizontally by dx and the midsides of its edges by dx/2."""
+    m = copy.copy(mesh)
+    for k in _CACHES:
+        m.__dict__.pop(k, None)
+    N = mesh.N
+    V = np.zeros((N, 2))
+    V[j] = dx
+    Dv = V[mesh.elem_dof[:, :3]]
+    De = np.concatenate([Dv, (Dv[:, [0]] + Dv[:, [1]]) / 2, (Dv[:, [1]] + Dv[:, [2]]) / 2,
+                         (Dv[:, [2]] + Dv[:, [0]]) / 2], 1)
+    Dn = np.zeros((N, 2))
+    Dn[mesh.elem_dof.ravel()] = De.reshape(-1, 2)
+    m.elem_xy = mesh.elem_xy + De
+    m.xy = mesh.xy + Dn
+    m._orbits = dict(perm=None, rep=np.arange(N), orbit=np.arange(N), E=np.eye(N), size=np.ones(N))
+    return m, Dn
+
+
+def tip_node_correction(model, y, rc, bloch0, h=1e-6, verbose=False):
+    """Node-coordinate dofs near the tip (r < rc): vertex nodes move along the static normal
+    (the midsides of their edges follow horizontally, P1), midside nodes move vertically. Their
+    columns are exact (central differences of the full-mesh residual, one node per C6v orbit,
+    expanded by the group). Returns (D, EE): D (N x N) = exact column - continuum Hessian of the
+    Eulerian height equivalent, on the tip dofs; EE (N x N) maps dofs to Eulerian nodal heights
+    (identity outside the vertex tip dofs). The height-space operator is H(q) + D_q EE^-1."""
+    from .mesh import c6v_orbits
+    mesh = model.mesh
+    N = mesh.N
+    z = model.E @ y[:-1]
+    zx, zy = model.Dx @ z, model.Dy @ z
+    s = np.sqrt(1 + zx**2 + zy**2)
+    nrm = np.c_[-zx / s, -zy / s, 1 / s]
+    vert = np.zeros(N, bool)
+    vert[mesh.elem_dof[:, :3].ravel()] = True
+    perm = c6v_orbits(mesh)["perm"]
+    r = np.linalg.norm(mesh.xy[model.rep], axis=1)
+    full = BEMHexFull(mesh, mu=model.mu, eps=model.eps)
+    D = np.zeros((N, N))
+    EE = np.eye(N)
+    for j in model.rep[r < rc]:
+        if vert[j]:
+            gs = []
+            for sg in (1, -1):
+                mm, _ = _moved_vertex(mesh, j, sg * h * nrm[j, :2])
+                zz = z.copy()
+                zz[j] += sg * h * nrm[j, 2]
+                gs.append(BEMHexFull(mm, mu=model.mu, eps=model.eps).g(zz))
+            col = (gs[0] - gs[1]) / (2 * h)
+            _, Dn = _moved_vertex(mesh, j, nrm[j, :2])
+            eE = -(zx * Dn[:, 0] + zy * Dn[:, 1])
+            eE[j] += nrm[j, 2]
+        else:
+            e = np.zeros(N)
+            e[j] = h
+            col = (full.g(z + e) - full.g(z - e)) / (2 * h)
+            eE = np.zeros(N)
+            eE[j] = 1.0
+        col = col - bloch0._hessian(eE[:, None].astype(complex)).real[:, 0]
+        for g in range(perm.shape[0]):
+            D[perm[g], perm[g, j]] = col
+            EE[:, perm[g, j]] = 0.0
+            EE[perm[g], perm[g, j]] = eE
+        if verbose:
+            print(f"  tip dof {j} ({'normal' if vert[j] else 'vertical'}) done", flush=True)
+    return D, EE

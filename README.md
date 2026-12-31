@@ -330,13 +330,48 @@ Node-motion (ALE) acoustic dofs (`bem.ale`, `scripts/bem_bloch_ale.py`, developm
   | 0.2-1.0 | r < 0.1 / r < 0.3 | 0.40 | 0.179, omega_L^2 < 0 (0.177, 0.521 at q = 0.05) |
   | 0.02-0.1 | r < 0.1 / all | 5.2 | 0.315, 0.685 |
 
-  HF: 0.374, 0.519. The scatter of +-30 % comes from the region where node motion (exact
+  HF: 0.374, 0.519. The scatter of +-30 % came from the region where node motion (exact
   discrete) and heights (continuum tangent plus a partial exact patch) meet: the internal
   relaxation of the tip under a long-wave strain runs through the height Hessian there, which
-  is not consistent with the exact one to the 1e-4 level the acoustic omega^2 needs.
-Not usable yet for mu_r = 10. What would close it: the exact discrete Hessian on all nodes
-within the node-motion region (rows and columns; ~50 orbits, about 3 h of full-mesh FD on 4
-cores), or node motion for the relaxation too (a node-coordinate Hessian near the tip).
+  was not consistent with the exact one to the 1e-4 level the acoustic omega^2 needs.
+Node-coordinate tip (`bem.ale.tip_node_correction`, `scripts/bem_bloch_ale.py --tip RC`; results
+in `data/bem_bloch_ale_*.npz`, `data/bem_ale_mu10_scan.json`):
+- Within RC of the tip the perturbation dofs are node coordinates: vertex nodes move along the
+  static normal (the midsides of their edges follow horizontally, P1), midside nodes move
+  vertically. All their columns are exact (FD of the full-mesh residual, one node per C6v orbit:
+  42 orbits for RC = 0.25 at mu_r = 10, about 45 min on 4 cores). They enter the height-space
+  operator as H(q) + D_q EE^-1, EE the map from these dofs to Eulerian nodal heights.
+- The ALE response is written in a localised form: node response minus the Hessian of its
+  Eulerian equivalent (-phi t), which vanishes beyond r ~ 1 (1e-8), Bloch-summed by the phase
+  alone; the remainder of the mode is the phased translation exp(-i q.x) t. The projection P is
+  on the phased translation too. Without the phase the acoustic subspace is not covariant under
+  the little group of K and the K doublet splits (1.6 % at mu_r = 3; at mu_r = 10 omega^2 0.036 and 0.056).
+- With K(0) subtracted, the zeroth-order node response cancels from U''_ALE; what remains is the
+  exact tip columns, the phased projection and the first-order (i q.x) node response.
+- mu_r = 3 (RC 0.4, r 0.1-0.35): c_T, c_L = 0.4517, 0.7515 at q = 0.02 and 0.4446 / 0.7341 at
+  0.1 (HF 0.4524, 0.7484). The K doublet is split by 0.2 %; omega^2 at M 0.0207, 0.0526, 0.122.
+- mu_r = 10 (RC 0.25):
+
+  | q | c_T | c_L | lowest omega^2 |
+  |---|---|---|---|
+  | (0.02, 0), r 0.05-0.2 | 0.3914 | 0.5206 | |
+  | (0.02, 0), r 0.02-0.1 * | 0.3914 | 0.5233 | |
+  | (0.03, 0.03) * | 0.3915 | 0.4746 | |
+  | (0.05, 0) | 0.3901 | 0.4611 | |
+  | (0.1, 0) * | 0.3852 | 0.3983 | |
+  | M (0.5, 0) | | | -0.0012, 0.0154, 0.110 |
+  | K (0.5, 0.289) | | | -0.0067, 0.0677, 0.0682 |
+
+  Rows without * from `scripts/bem_bloch_ale.py`; rows with * from the development script,
+  which also drops the tip-correction rows beyond r = 2 (r 0.05-0.2 there: 0.3914 / 0.5233 at
+  q = 0.02, so that truncation moves c_L by 0.5 %). HF: 0.374, 0.519. The cutoff dependence is
+  gone (four digits). c_L at q -> 0 agrees with HF to 1 %, c_T is 4.6 % above it. c_L drops quickly with q because the longitudinal branch
+  repels the low breathing branch (omega^2 0.019 at q = 0.02, 0.075 at q = 0.1).
+- Open: one omega^2 < 0 at M and at K (-0.0012, -0.0065), non-degenerate, below the acoustic
+  doublet at K. Either a soft (sqrt3 x sqrt3 type) instability of this upper-branch state near
+  the fold or a remaining tip-discretisation error; not resolved (it needs RC or mesh
+  convergence, each another FD set). The 4.6 % in c_T is also open: at mu_r = 3 the same
+  construction agrees with HF to 0.2 %.
 
 ## Finite depth (I-4) (`DNModel(..., depth=h, mu_b=1)`, `scripts/depth_phonons.py`)
 
@@ -473,9 +508,10 @@ level) and v_A = zeta0 (amplitude):
 
 ## Next
 
-- BEM Bloch at mu_r = 10: node-motion acoustic dofs remove the Goldstone residual (85 -> 0.8)
-  and, with exact tip columns, the negative tip modes; the acoustic speeds still scatter by
-  +-30 % with the cutoff. Next: the exact Hessian on the whole node-motion region.
+- BEM Bloch at mu_r = 10: with node-coordinate exact tip columns and the phased ALE projection
+  the long-wave speeds are cutoff-independent (c_T 0.391, c_L 0.523 vs HF 0.374, 0.519). Open:
+  the single negative omega^2 at M and K (physical soft mode or tip error); check by RC = 0.35
+  and the (24, 2.2) mesh.
 - Paper II: apply `docs/paper2_revision_proposal.md` in the paper II thread.
 - Finite depth: a dressed mean-level mode for the remaining c_L shift; deep-layer limit of the
   mapped DN with a bottom (h -> inf fails numerically at h = 1e9).
