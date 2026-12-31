@@ -280,9 +280,34 @@ uncorrected U''(q) has negative eigenvalues of order -5e5 (n 20) and -1.7e6 (n 1
 modes, and the Goldstone residual falls only from 256 (n 16) to 133 (n 20), ~ h^3. The
 Goldstone-corrected acoustic slopes, c_T = 0.347 / 0.351, c_L = 0.61 / 1.29 (n 20 / 16), are
 therefore not usable (HF: 0.374 / 0.519). Refinement cannot close five orders of magnitude;
-the route is the exact discrete derivative of the BEM quadrature with respect to the node
-heights (Bloch-summed), not the continuum shape derivative
-(`data/bem_bloch_mu10_n16_p2.2_eps-0.302.npz`).
+the route seemed to be the exact discrete derivative of the BEM quadrature with respect to the
+node heights (`data/bem_bloch_mu10_n16_p2.2_eps-0.302.npz`). Tests of that route (n 20 p 2.2,
+eps = -0.30) show it is not enough:
+- The exact derivative of the discrete residual along t = Dx zeta0 (central difference of the
+  full-mesh residual, `scripts/bem_goldstone_fd.py` -> `data/bem_goldstone_fd_mu10_*.json`)
+  gives the Goldstone residual 85, against 133 from the continuum shape derivative. 98 % of it
+  is on the nodes within 0.006 of the tip. The tension and traction parts are 268 and 237 and
+  cancel only partly. The discrete problem with heights on fixed nodes is itself not
+  translation invariant at this tip; the linearisation is not the cause.
+- Stronger tip grading does not help: at p 3.0 (nearest node 2.6e-4 from the tip, against
+  2.9e-3) the exact residual is 119; at p 3.6 the static state does not converge from the
+  transferred one.
+- The continuum tangent does produce the large negative tip modes. On the 12 C6v orbits within
+  0.05 of the tip it differs from the exact Jacobian by 3.6 %, and the tip block has the
+  eigenvalue -1602 instead of +243. Replacing it on the 169 tip columns (r < 0.1; FD of the
+  full-mesh residual for one node per orbit, expanded by C6v, Bloch-phased; the difference is
+  localised in rows within r < 0.3) removes all negative non-acoustic omega^2 at q = 0.02
+  (lowest 0.019, 0.198).
+- The acoustic branch is still wrong with that hybrid Hessian and the rank-2 Goldstone
+  correction: c_T 0.345, c_L 0.302 at q = 0.02 and 0.344 / 0.114 at q = 0.05 (HF 0.374 /
+  0.519); omega^2 < 0 at M and K. An error of 85 in U'' t enters at O(q) at finite q.
+- Correcting the translation vectors on the tip nodes to minimise |U''_0 t| lowers the residual
+  to 3.9 (r < 0.05), 2.5 (0.1) and 1.5 (0.2), changing t by 1-5 %. That is still above the
+  0.37 with which the correction works at mu_r = 3.
+The remaining routes change the formulation: perturbations carried by node motion (ALE), so
+that a rigid translation of the nodes is an exact null vector of the discrete operator (every
+BEM integral depends only on differences of points), or a tip-adapted parametrisation (normal
+displacement) in place of heights on fixed nodes.
 
 ## Finite depth (I-4) (`DNModel(..., depth=h, mu_b=1)`, `scripts/depth_phonons.py`)
 
@@ -419,9 +444,9 @@ level) and v_A = zeta0 (amplitude):
 
 ## Next
 
-- BEM Bloch at mu_r = 10: blocked (see the BEM section); needs the exact discrete shape
-  derivative of the BEM quadrature.
-- Paper II: carry the second-order coupling s into the Dirac-mass statements (section III/VI);
-  an analytic s from second-order perturbation through the 2 kappa shell.
+- BEM Bloch at mu_r = 10: blocked (see the BEM section). The exact discrete derivative removes
+  the negative tip modes but not the Goldstone residual (85 at the tip); needs a node-motion
+  (ALE) or normal-displacement formulation of the perturbations.
+- Paper II: apply `docs/paper2_revision_proposal.md` in the paper II thread.
 - Finite depth: a dressed mean-level mode for the remaining c_L shift; deep-layer limit of the
   mapped DN with a bottom (h -> inf fails numerically at h = 1e9).
