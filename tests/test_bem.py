@@ -237,3 +237,25 @@ def test_bloch_dn_flat_and_wavy(q):
     el = np.abs(Gl @ pl - (kn - 1j * gz) * pl).max() / np.abs(pl).max()
     eu = np.abs(Gu @ pu - (kn + 1j * gz) * pu).max() / np.abs(pu).max()
     assert max(el, eu) < 5e-3
+
+
+def test_ale_rigid_shift_and_p1_node_motion():
+    """Node motion (bem.ale): a rigid shift of the nodes leaves the discrete residual unchanged;
+    a smooth node motion phi(r) e_x (P1 at the midside nodes) matches the height perturbation
+    -phi t of the same surface up to discretisation error (Lagrangian = Eulerian, g0 = const)."""
+    from rosensweig_ld.bem.ale import BEMHexFull, node_response, node_disp, cutoff
+    mod = BEMHex(mu=2.0, eps=0.0, n=6)
+    z = _hex_surface(mod.mesh)
+    full = BEMHexFull(mod.mesh, mu=2.0, eps=0.0)
+    ex = np.array([1.0, 0.0])
+    rigid = node_response(mod, z, lambda x: np.ones(x.shape[:-1])[..., None] * ex)
+    t = mod.Dx @ z
+    g0 = full.g(z)
+    # the test surface is not an equilibrium: compare with the translation of the residual
+    assert np.linalg.norm(rigid) < 1e-4 * np.linalg.norm(mod.Dx @ g0)
+    K = node_response(mod, z, lambda x: cutoff(x, 0.5, 2.5)[..., None] * ex)
+    ph = node_disp(mod.mesh, lambda x: cutoff(x, 0.5, 2.5)[..., None] * ex)[1][:, 0]
+    h = 1e-6
+    dH = (full.g(z - h * ph * t) - full.g(z + h * ph * t)) / (2 * h)
+    lag = K - ph * (mod.Dx @ g0)          # Lagrangian -> Eulerian
+    assert np.linalg.norm(lag - dH) < 0.15 * np.linalg.norm(dH)

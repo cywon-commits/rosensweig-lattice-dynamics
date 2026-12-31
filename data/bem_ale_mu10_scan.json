@@ -1,0 +1,133 @@
+{
+ "note": "BEM Bloch with node-motion (ALE) acoustic dofs, small-q acoustic speeds; development runs (scratch scripts equivalent to scripts/bem_bloch_ale.py); HF = long_wave_speeds of the same state",
+ "base_commit": "0392a57",
+ "mu3_n16_p1.4_eps-0.003": {
+  "HF": [
+   0.4524,
+   0.7484
+  ],
+  "height_form_goldstone_corrected_q0.02": [
+   0.452,
+   0.748
+  ],
+  "ale_r0.1_0.6_order0": {
+   "K0": 0.256,
+   "q0.02": [
+    0.4501,
+    0.7416
+   ],
+   "q0.05": [
+    0.4486,
+    0.7368
+   ],
+   "q0.1": [
+    0.4431,
+    0.7244
+   ],
+   "q0.25": [
+    0.4062,
+    0.6544
+   ]
+  },
+  "ale_r0.1_0.6_order1": {
+   "q0.02": [
+    0.4486,
+    0.7496
+   ]
+  }
+ },
+ "mu10_n20_p2.2_eps-0.302": {
+  "HF": [
+   0.374,
+   0.519
+  ],
+  "height_form": {
+   "goldstone_residual_continuum": 133.1,
+   "goldstone_residual_exact_discrete": 85.5
+  },
+  "rigid_node_shift_residual": 9.6e-05,
+  "variants_q0.02_cT_cL": [
+   {
+    "r": [
+     0.1,
+     0.6
+    ],
+    "order": 0,
+    "tip_cols_r": 0.1,
+    "tip_rows_r": 0.3,
+    "K0": 0.825,
+    "cT": 0.283,
+    "cL": null
+   },
+   {
+    "r": [
+     0.1,
+     0.6
+    ],
+    "order": 1,
+    "tip_cols_r": 0.1,
+    "tip_rows_r": 0.3,
+    "K0": 0.825,
+    "cT": 0.258,
+    "cL": null
+   },
+   {
+    "r": [
+     0.1,
+     0.6
+    ],
+    "order": 1,
+    "tip_cols_r": 0.0,
+    "K0": 0.825,
+    "cT": 0.308,
+    "cL": 0.624,
+    "note": "no tip correction: negative tip modes -5e5 return"
+   },
+   {
+    "r": [
+     0.2,
+     1.0
+    ],
+    "order": 1,
+    "tip_cols_r": 0.1,
+    "tip_rows_r": 0.3,
+    "K0": 0.402,
+    "cT": 0.179,
+    "cL": null,
+    "q0.05": [
+     0.177,
+     0.521
+    ]
+   },
+   {
+    "r": [
+     0.02,
+     0.1
+    ],
+    "order": 1,
+    "tip_cols_r": 0.1,
+    "tip_rows_r": "all",
+    "K0": 5.2,
+    "cT": 0.315,
+    "cL": 0.685
+   }
+  ],
+  "cL_None_means": "omega^2_L < 0",
+  "r0.1_0.6_order0_zone_boundary_w2_lowest": {
+   "M": [
+    0.02088,
+    0.05205,
+    0.12141,
+    0.45848,
+    0.52514
+   ],
+   "K": [
+    0.04477,
+    0.07805,
+    0.07936,
+    0.50279,
+    0.50364
+   ]
+  }
+ }
+}

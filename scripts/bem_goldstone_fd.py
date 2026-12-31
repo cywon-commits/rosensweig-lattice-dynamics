@@ -19,29 +19,9 @@ from pathlib import Path
 import numpy as np
 
 from rosensweig_ld.bem.bloch import BEMBloch
-from rosensweig_ld.bem.dn import BEMSurface
 from rosensweig_ld.bem.mesh import HexMesh, interpolate
 from rosensweig_ld.bem.static import BEMHex
-
-
-class BEMHexFull(BEMHex):
-    """The same discretisation on the full mesh (no C6v reduction): u = nodal zeta."""
-
-    def __init__(self, *a, **k):
-        super().__init__(*a, **k)
-        N = self.mesh.N
-        self.E = np.eye(N)
-        self.rep = np.arange(N)
-        self.N = self.M = N
-        self.wmE = self.wm
-
-    def _ops(self, u, kp):
-        surf = BEMSurface(self.mesh, kp * u, sym=False, **self.bem_kw)
-        Gl, Gu = surf.dn_matrices()
-        G = lambda Mx: (lambda f: kp * (Mx @ f))
-        d = lambda D, s=kp: (lambda f: s * (D @ f))
-        return dict(z=u, surf=surf, Gl=Gl, Gu=Gu, Glf=G(Gl), Guf=G(Gu), dx=d(self.Dx), dy=d(self.Dy),
-                    dxx=d(self.Dxx, kp**2), dxy=d(self.Dxy, kp**2), dyy=d(self.Dyy, kp**2))
+from rosensweig_ld.bem.ale import BEMHexFull
 
 
 def main(path, eps_t, mesh=None):

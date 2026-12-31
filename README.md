@@ -304,10 +304,39 @@ eps = -0.30) show it is not enough:
 - Correcting the translation vectors on the tip nodes to minimise |U''_0 t| lowers the residual
   to 3.9 (r < 0.05), 2.5 (0.1) and 1.5 (0.2), changing t by 1-5 %. That is still above the
   0.37 with which the correction works at mu_r = 3.
-The remaining routes change the formulation: perturbations carried by node motion (ALE), so
-that a rigid translation of the nodes is an exact null vector of the discrete operator (every
-BEM integral depends only on differences of points), or a tip-adapted parametrisation (normal
-displacement) in place of heights on fixed nodes.
+Node-motion (ALE) acoustic dofs (`bem.ale`, `scripts/bem_bloch_ale.py`, development runs in
+`data/bem_ale_mu10_scan.json`):
+- A rigid shift of all nodes (heights carried) changes the discrete residual by 1e-4 relative
+  (heights: 85): the translation is an exact null vector in node coordinates.
+- The acoustic part of a Bloch mode is carried by a node shift phi(r) (1 + i q.x) e_k near the
+  tip (rigid for r < r1, C2 step to zero at r2) and by heights elsewhere. The node-motion
+  responses are exact (FD of the full-mesh residual, 2 x 6 assemblies). The node displacement
+  must be P1 at the midside nodes, because the FE operators assume straight-sided elements
+  (with smooth midside motion the tension response was off by 7.6). The direct form
+  G U''_ALE uses U''_ALE = H (1 - T P) - K P. A Galerkin form with the rows replaced by
+  symmetry fails: W H is far from Hermitian at the grid scale (FE consistent vs lumped mass).
+- mu_r = 3 (check): the node-motion Goldstone residual K(0) is 0.26; with K(0) subtracted,
+  c_T, c_L = 0.4486, 0.7496 at q = 0.02 (HF 0.4524, 0.7484; height form 0.452, 0.748), and
+  0.406 / 0.654 at q = 0.25 (height form 0.408 / 0.659).
+- mu_r = 10: K(0) is 0.83 (r 0.1-0.6), 100 times below the height form. The negative tip modes
+  of the continuum tangent still need the exact tip columns. With both, all omega^2 at M and K
+  are positive (K doublet split 1.6 %). The acoustic speeds, however, depend on the cutoff and
+  on the extent of the exact tip columns:
+
+  | r1-r2 | tip columns / rows | K(0) | c_T, c_L at q = 0.02 |
+  |---|---|---|---|
+  | 0.1-0.6 | r < 0.1 / r < 0.3 | 0.83 | 0.258, omega_L^2 < 0 |
+  | 0.1-0.6 | none | 0.83 | 0.308, 0.624 (negative tip modes return) |
+  | 0.2-1.0 | r < 0.1 / r < 0.3 | 0.40 | 0.179, omega_L^2 < 0 (0.177, 0.521 at q = 0.05) |
+  | 0.02-0.1 | r < 0.1 / all | 5.2 | 0.315, 0.685 |
+
+  HF: 0.374, 0.519. The scatter of +-30 % comes from the region where node motion (exact
+  discrete) and heights (continuum tangent plus a partial exact patch) meet: the internal
+  relaxation of the tip under a long-wave strain runs through the height Hessian there, which
+  is not consistent with the exact one to the 1e-4 level the acoustic omega^2 needs.
+Not usable yet for mu_r = 10. What would close it: the exact discrete Hessian on all nodes
+within the node-motion region (rows and columns; ~50 orbits, about 3 h of full-mesh FD on 4
+cores), or node motion for the relaxation too (a node-coordinate Hessian near the tip).
 
 ## Finite depth (I-4) (`DNModel(..., depth=h, mu_b=1)`, `scripts/depth_phonons.py`)
 
@@ -444,9 +473,9 @@ level) and v_A = zeta0 (amplitude):
 
 ## Next
 
-- BEM Bloch at mu_r = 10: blocked (see the BEM section). The exact discrete derivative removes
-  the negative tip modes but not the Goldstone residual (85 at the tip); needs a node-motion
-  (ALE) or normal-displacement formulation of the perturbations.
+- BEM Bloch at mu_r = 10: node-motion acoustic dofs remove the Goldstone residual (85 -> 0.8)
+  and, with exact tip columns, the negative tip modes; the acoustic speeds still scatter by
+  +-30 % with the cutoff. Next: the exact Hessian on the whole node-motion region.
 - Paper II: apply `docs/paper2_revision_proposal.md` in the paper II thread.
 - Finite depth: a dressed mean-level mode for the remaining c_L shift; deep-layer limit of the
   mapped DN with a bottom (h -> inf fails numerically at h = 1e9).
