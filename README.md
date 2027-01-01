@@ -367,18 +367,23 @@ in `data/bem_bloch_ale_*.npz`, `data/bem_ale_mu10_scan.json`):
   q = 0.02, so that truncation moves c_L by 0.5 %). HF: 0.374, 0.519. The cutoff dependence is
   gone (four digits). c_L at q -> 0 agrees with HF to 1 %, c_T is 4.6 % above it. c_L drops quickly with q because the longitudinal branch
   repels the low breathing branch (omega^2 0.019 at q = 0.02, 0.075 at q = 0.1).
-- RC check (development script, 55 orbits for RC = 0.35):
+- RC check (development script; 42 / 55 / 76 orbits for RC = 0.25 / 0.35 / 0.5, each further
+  shell about 20-40 min of FD on 4 cores):
 
   | RC | c_T, c_L at q = 0.02 | lowest omega^2 at M | at K (singlet; doublet) |
   |---|---|---|---|
   | 0.25 | 0.3914, 0.5233 | -0.0012 | -0.0065; 0.0677, 0.0682 |
   | 0.35 | 0.3857, 0.5526 | +0.0038 | -0.0014; 0.0655, 0.0661 |
+  | 0.5 | 0.3780, 0.5793 | +0.0108 | +0.0056; 0.0625, 0.0632 |
 
-  The negative omega^2 moves towards zero with RC (positive at M), so it is most likely a
-  tip-discretisation error, not a soft mode of the state; the K singlet still needs a larger RC
-  or the (24, 2.2) mesh to settle. The speeds are not converged in RC either: c_T moves towards
-  HF (0.374, now +3 %), c_L away from it (0.519, now +6.5 %). So at mu_r = 10 the BEM Bloch
-  speeds agree with HF to within about 5 %, at the level of the RC dependence.
+  HF: 0.374, 0.519. At RC = 0.5 all omega^2 at M and K are positive: the negative mode was a
+  tip-discretisation error, not a soft mode of the state. c_T converges towards HF (+1 % at
+  RC 0.5). c_L does not converge: it rises by about 0.03 per 0.1 in RC and is 12 % above HF at
+  RC 0.5; the low M/K singlet is not converged either. The exact/continuum boundary moves out
+  with RC, and the rows of the continuum columns just outside it stay inexact near the tip; the
+  longitudinal (compressional) response is the one that runs through the tip relaxation most.
+  Status: mu_r = 10 BEM Bloch gives c_T to ~1 %, all zone-boundary omega^2 positive, but c_L is
+  not yet reliable (HF stays the reference).
 
 ## Finite depth (I-4) (`DNModel(..., depth=h, mu_b=1)`, `scripts/depth_phonons.py`)
 
@@ -515,10 +520,10 @@ level) and v_A = zeta0 (amplitude):
 
 ## Next
 
-- BEM Bloch at mu_r = 10: with node-coordinate exact tip columns and the phased ALE projection
-  the long-wave speeds are cutoff-independent and within ~5 % of HF, at the level of their RC
-  dependence (RC 0.25 -> 0.35: c_T 0.391 -> 0.386, c_L 0.523 -> 0.553). The negative K singlet
-  shrinks with RC (-0.0065 -> -0.0014; M turns positive): settle with RC 0.5 or the (24, 2.2) mesh.
+- BEM Bloch at mu_r = 10: with node-coordinate exact tip columns (RC 0.5) c_T is within 1 % of
+  HF and all omega^2 at M and K are positive; c_L still drifts with RC (0.523 / 0.553 / 0.579
+  for RC 0.25 / 0.35 / 0.5, HF 0.519). Next, if needed: exact rows as well (adjoint or row FD)
+  or the (24, 2.2) mesh.
 - Paper II: apply `docs/paper2_revision_proposal.md` in the paper II thread.
 - Finite depth: a dressed mean-level mode for the remaining c_L shift; deep-layer limit of the
   mapped DN with a bottom (h -> inf fails numerically at h = 1e9).
