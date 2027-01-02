@@ -4,6 +4,14 @@ Working rule (author, 2026-12-23): Paper I is edited from one chat only (the one
 stages W1-W8). Other chats do not commit to `manuscript/`; an adversarial review (R5) delivers
 comments, not commits.
 
+## 2027-01-02 (seventh entry): author decisions on the open items of the sixth entry
+
+- Abstract: "for relative permeabilities up to 3" added to the 10 % statement; the viscous sentence
+  now says "at leading order". Conclusion: "at leading order in the amplitude" for the viscous equation.
+- Sec. VI: eps_sn = -0.46 at mu_r = 10 (proposal A-5). Discussion: shift of the saddle node with the
+  depth, -0.0070 to -0.0147 at k_c h = 0.5 for mu_r = 1.5 (proposal C-3).
+- Fig. 2 unchanged: no mu_r = 10 points (proposal A-4 declined).
+
 ## 2027-01-02 (sixth entry): revision proposal applied (mu_r = 10, finite depth, viscosity, Bloch checks)
 
 Source: `docs/paper1_revision_proposal.md` on branch `claude/loving-albattani-fp5hcu` (reviewed
