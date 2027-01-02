@@ -524,6 +524,8 @@ level) and v_A = zeta0 (amplitude):
   HF and all omega^2 at M and K are positive; c_L still drifts with RC (0.523 / 0.553 / 0.579
   for RC 0.25 / 0.35 / 0.5, HF 0.519). Next, if needed: exact rows as well (adjoint or row FD)
   or the (24, 2.2) mesh.
+- Paper I: apply `docs/paper1_revision_proposal.md` in the paper I thread (mu_r = 10, finite depth,
+  viscosity on nonlinear states, Bloch checks).
 - Paper II: apply `docs/paper2_revision_proposal.md` in the paper II thread.
 - Finite depth: a dressed mean-level mode for the remaining c_L shift; deep-layer limit of the
   mapped DN with a bottom (h -> inf fails numerically at h = 1e9).
