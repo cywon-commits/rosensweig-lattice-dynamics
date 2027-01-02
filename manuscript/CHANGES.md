@@ -4,6 +4,36 @@ Working rule (author, 2026-12-23): Paper I is edited from one chat only (the one
 stages W1-W8). Other chats do not commit to `manuscript/`; an adversarial review (R5) delivers
 comments, not commits.
 
+## 2027-01-02 (sixth entry): revision proposal applied (mu_r = 10, finite depth, viscosity, Bloch checks)
+
+Source: `docs/paper1_revision_proposal.md` on branch `claude/loving-albattani-fp5hcu` (reviewed
+there, section K); results of that branch up to commit `859a819`. Its data files are copied to
+`data/` here; the scripts stay on that branch.
+
+- Methods: mu_r = 10 added (pinned lattice only); stress (Hellmann-Feynman) route for its elastic
+  constants.
+- Sec. V: Table II row and a passage for mu_r = 10. The low speeds are stated next to the large
+  stress, without a causal claim.
+- Sec. VII: the viscous problem on nonlinear ferrofluid states. Instead of the fitted factor 1.5 of
+  the proposal the text has the closed form a = (rho/(m k_c^2)) sum |G| |t_G|^2, Eq. (arate): in the
+  one-mode equation dZ -> -2 i rho nu k omega for small and -4 i rho nu k omega for large omega, so
+  both limits are the universal equation with nu k_c^2 -> a nu k_c^2. Values a = 1.006, 1.026, 1.505
+  (k_c R = 0.055, 0.085, 0.256); merging point of the one-mode equation Q_c = 0.769, 0.782, 1.068
+  (script `viscous_effective_rate.py` on the source branch, `data/viscous_effective_rate.json`).
+- Discussion: finite depth computed (was "not computed"); c_L/c_T for shallow layers; factor a for
+  tall spikes; mu_r = 10 in "larger permeability" and in the open points; M and K of mu_r = 3 in the
+  stability paragraph.
+- Appendix C: meshes, mesh checks and limits of the mu_r = 10 speeds; Bloch cross-check at mu_r = 3.
+- Mesh check asked for in section K before the eps = -0.400 values could be used: (n, p) = (16, 2.2)
+  gives c_T = 0.3551, c_L = 0.2800 against 0.3561, 0.2793 at (20, 2.2), i.e. 0.3 %
+  (`data/bem_speed_mesh_check_mu10_eps-0.4.jsonl`). A run at (24, 2.2) was stopped unfinished.
+- Scope sentences made consistent with the mu_r = 10 row: Discussion (departures from field
+  independence, range of validity) and Conclusion now say "up to 3" for the 10 % statement.
+- outline.md: C7, C11 updated, C12 added, N5 done.
+- Not applied, left to the author: the viscous sentences of the abstract and the conclusion ("obey
+  one parameter-free equation" holds at small amplitude); optional items A-4 (mu_r = 10 points in
+  Fig. 2), A-5 and C-3 of the proposal.
+
 ## 2026-12-23 (fifth entry): consistency, figures on the compiled pages, style
 
 Consistency after the narrowing of the claim (stiffness mechanism credited to Domino et al. and to

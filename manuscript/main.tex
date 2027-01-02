@@ -374,8 +374,13 @@ $\omega/q$ at $q=10^{-2}\kc$. Zone-center modes are labeled by their $C_{6v}$ ch
 cell solver and the boundary elements the speeds are obtained from statics: the elastic constants
 from the second derivatives of the energy per area with respect to a dilation and a pure shear
 of the cell, with the amplitudes relaxed, and the inertia from the exact kinetic energy of a rigid
-translation, $m=\rho\langle\partial_x\zeta_0\,G(\zeta_0)^{-1}\partial_x\zeta_0\rangle$. For the
-cell solver both routes are available and are compared in Sec.~\ref{sec:nonlinear}.
+translation, $m=\rho\langle\partial_x\zeta_0\,G(\zeta_0)^{-1}\partial_x\zeta_0\rangle$. For
+$\mu_r=10$ the second derivatives are taken as first differences of the stress, evaluated at
+fixed nodal shape, between the relaxed strained states (Hellmann--Feynman route), because the
+second differences of the energy do not converge with the mesh there
+(Appendix~\ref{app:numerics}); for $\mu_r=3$ the two routes give the shear curvature within
+$0.2\%$. For the cell solver both routes are available and are compared in
+Sec.~\ref{sec:nonlinear}.
 
 \subsection{Checks and range}
 
@@ -392,8 +397,10 @@ by the spectrum $L$ and the factor $\Gz$ of the layer. Where two solvers reach t
 $c_T$ and $c_L$, with one exception discussed in Sec.~\ref{sec:nonlinear}.
 
 We searched $\mu_r=1.3$, $1.5$, $2$, and $3$, from the saddle node of the hexagon branch up to
-$\eps=0.2$. For $\mu_r=10$ the saddle node could not be passed with the present meshes, and no
-result is reported.
+$\eps=0.2$, and $\mu_r=10$ on the lattice pinned at $\kc$. For $\mu_r=10$ the tip of the spike
+becomes nearly conical near the saddle node (radius of curvature about $0.02/\kc$), and the
+boundary elements pass it only on meshes graded strongly towards the tip
+(Appendix~\ref{app:numerics}).
 
 %=====================================================================================
 \section{The nonlinear crystal}
@@ -419,6 +426,7 @@ $\mu_r$ & $\eps_{\rm sn}$ & Lattice & $\eps$ & $k^*/\kc$ & $\kc R$ & $c_T$ & $c_
     &           & free & $-0.075$ & 0.859 & 0.184 & 0.391 & 0.683 & B \\
     &           & free & $-0.003$ & 0.892 & 0.253 & 0.460 & 0.809 & B \\
     &           & pinned & $-0.111$ to $0.204$ & 1 & 0.124--0.387 & 0.405--0.449 & 0.127--0.772 & B \\
+10  & $-0.456$  & pinned & $-0.400$ to $0.200$ & 1 & 0.168--0.609 & 0.356--0.325 & 0.279--0.521 & B \\
 \end{tabular}
 \end{ruledtabular}
 \end{table*}
@@ -452,6 +460,12 @@ the saddle node of the hexagon branch. On the lattice pinned at $\kc$ the longit
 $\mu_r=3$ falls from $0.75$ at the critical field to $0.13$ just above the saddle node, while the
 transverse speed changes by $10\%$ (open triangles). Section~\ref{sec:fold} traces this to the
 breathing mode.
+For $\mu_r=10$ the subcritical range extends to $\eps_{\rm sn}=-0.456$, and we have computed the
+lattice pinned at $\kc$ only. It is under a large stress: the first and the second derivative of
+the energy with respect to the wave number are of the same size. There $c_T$ lies between
+$0.325$ and $0.375$, $25$--$35\%$ below Eq.~\eqref{eq:cT}, and stays in this interval while the
+amplitude grows by a factor of $3.6$ from $\eps=-0.40$ to $0.20$. Toward the saddle node the
+longitudinal speed falls below the transverse one ($c_L=0.279$, $c_T=0.356$ at $\eps=-0.40$).
 
 The solvers agree where they overlap. For $\mu_r=2$ near $\eps=0$ the spectral and the cell
 solver give $c_T=0.474$, $0.472$ and $c_L=0.797$, $0.800$; for $\mu_r=2$ at $\eps=0.2$ on the pinned
@@ -679,8 +693,26 @@ surface, which neglects corrections of relative order $kR$. We have tested it in
 giving every plane wave of the Bloch problem its flat-layer viscous response and solving the
 resulting nonlinear eigenvalue problem. All 82 roots computed for two viscosities, both branches,
 and a range of $q$ fall on the curve of Eq.~\eqref{eq:universal}, with a median distance of
-$4\times10^{-5}$ and a largest distance of $5\times10^{-3}$ at the largest $q$. We have not solved
-the viscous problem on the nonlinear states of Sec.~\ref{sec:nonlinear}.
+$4\times10^{-5}$ and a largest distance of $5\times10^{-3}$ at the largest $q$. The first
+step can be tested on the ferrofluid as well. We have applied the same flat-layer response to every
+plane wave $|\bm q+\bm G|$ of the nonlinear states on the lattice pinned at $\kc$, with their exact
+inertia and elasticity. Projected on the translation mode $\partial_x\zeta_0$, with Fourier
+components $t_{\bm G}$, the problem reduces to one equation, in which the flat-layer response is
+summed over the plane waves with the weights $|t_{\bm G}|^2$. Both for $Q\to0$ and for $Q\to\infty$
+it is Eq.~\eqref{eq:universal} with $\nu\kc^2$ replaced by $a\,\nu\kc^2$, where
+\begin{equation}
+a=\frac{\rho}{m\kc^2}\sum_{\bm G}|\bm G|\,|t_{\bm G}|^2 .
+\label{eq:arate}
+\end{equation}
+The first shell alone gives $a=1$; the higher harmonics of a spike move fluid at wave numbers above
+$\kc$, where the viscous rate $\nu k^2$ is larger, and raise $a$. For $\mu_r=1.5$ we find $a=1.01$ at
+$\kc R=0.055$ and $1.03$ at $0.085$, and the Bloch roots stay within $0.04$ of
+Eq.~\eqref{eq:universal}. For the tall spikes of $\mu_r=2$ at $\eps=0.1$ ($\kc R=0.26$) $a=1.51$:
+the diffusion constant is $0.66$ of Eq.~\eqref{eq:diff}, as computed from the Bloch roots, and the
+phonons propagate only above $Q=1.07$ instead of $0.76$. The projected equation reproduces the
+Bloch roots of this state with a median distance of $2\times10^{-4}$. Within the flat-layer
+response the viscous crossover is thus fixed by the static shape alone; the error of that response
+for tall spikes is not known.
 
 %=====================================================================================
 \section{Discussion}
@@ -694,10 +726,11 @@ $c_L=12.5$~cm/s; a phonon with $q=\kc/2$ has a frequency of about $2.7$~Hz (tran
 (longitudinal). Three properties distinguish the phase picture from a picture of spikes as
 particles. First, in a deep layer the speeds do not change when the field is raised and the
 spikes grow; a particle picture with the same elastic constants gives $c\propto R^{1/2}$
-(Fig.~\ref{fig:speeds}). Second, $c_L/c_T$ stays close to $\sqrt3$. Third, the fluid at the surface
+(Fig.~\ref{fig:speeds}). Second, in a deep layer $c_L/c_T$ stays close to $\sqrt3$; for
+$\kc h\lesssim2$ it is lower and depends on the field (see Range of validity below). Third, the fluid at the surface
 moves with $\sqrt3\,kR$ times the speed of the pattern, which tracer particles on the surface
-could show. The departures from field independence are themselves structured: they are confined
-to the neighborhood of the saddle node, and there they affect the longitudinal speed and leave
+could show. The departures from field independence are themselves structured: for $\mu_r\le3$
+they are confined to the neighborhood of the saddle node, and there they affect the longitudinal speed and leave
 the transverse one, as Eq.~\eqref{eq:soft} requires. Measurements of this kind exist for Faraday
 lattices: for a square lattice the dispersion relation of transverse waves gave a speed of
 $4.60$~cm/s, against $4.84\pm0.63$~cm/s estimated from the surface tension and the wave
@@ -713,7 +746,8 @@ size of a container, and the decay rate $2\nu\kc^2=0.33$~s$^{-1}$ is small compa
 frequencies; phonons are then underdamped at all accessible wavelengths. The limit is
 proportional to the viscosity: for a fluid twenty times more viscous it falls to $18$~cm, about
 twelve lattice constants, and longer waves diffuse [Eq.~\eqref{eq:diff}]. These numbers use
-Eq.~\eqref{eq:universal}, which has been tested in the toy model only.
+Eq.~\eqref{eq:universal}, which holds for ferrofluid hexagons of small amplitude; for tall spikes
+the damping is stronger by the factor $a$ of Eq.~\eqref{eq:arate}, about $1.5$ at $\kc R=0.26$.
 
 \emph{Why the simple model works.} The leading-order result rests on the first shell of Fourier
 modes, yet the nonlinear speeds stay close to it for spikes several times higher than the
@@ -725,7 +759,7 @@ ratio is much less sensitive than either. The same structure explains the ridge 
 still.
 
 \emph{Range of validity.} The results are for a deep layer, a linear magnetization law, and
-relative permeabilities up to 3, for fields up to $\eps=0.2$. The static problem depends little
+relative permeabilities up to 3, and up to 10 on the pinned lattice, for fields up to $\eps=0.2$. The static problem depends little
 on the depth once the layer is deeper than the critical wavelength, and the linear law is within
 a few percent of the measured one for the fluids considered in Ref.~\cite{friedrichs2001}. For a
 nonlinear law the spectrum~\eqref{eq:flat} keeps its form, with $\mu_r$ in $A_m$ replaced by the
@@ -733,22 +767,37 @@ geometric mean of the chord and differential permeabilities at the applied
 field~\cite{cowley1967}; the curvature $L''$, and with it Eq.~\eqref{eq:cT}, is unchanged, and the
 law enters only through the amplitude and the higher-order corrections. In a
 layer of finite depth $h$ the hydrodynamic response becomes
-$\Gz=k\tanh kh$ and the magnetic term of $L$ depends on $kh$, so that $\kc$ and with it the speeds
-of Eq.~\eqref{eq:speeds} acquire a dependence on the field; we have not computed this case.
+$\Gz=k\tanh kh$ and the magnetic term of $L$ depends on $kh$, so that $L''$ and with it the
+speeds of Eq.~\eqref{eq:speeds} acquire a dependence on the field. For $c_T$ this dependence is weak.
+For $\mu_r=1.5$ on a non-magnetic bottom we have computed $\kc h=2$, $0.7$, and $0.5$, where the
+critical wave number rises to $1.07\,\kc$. The depth lowers the transverse speed, to $0.35$ at
+$\kc h=0.5$, and Eq.~\eqref{eq:speeds} with the $L''$ and $\Gz$ of the layer at the stress-free
+wave number gives it to within $1$--$5\%$. Along the branch, up to $\eps=0.02$--$0.1$, the
+amplitude grows by a factor of $1.6$--$2.4$ and $c_T$ changes by about $1\%$ or less. The ratio
+$c_L/c_T$ is not preserved: at $\kc h=2$ it is $1.69$ at the critical field and $1.62$ at
+$\eps=0.1$, and at $\kc h=0.5$ it falls from $1.50$ to $1.33$ between $\eps=-0.01$ and $0.02$.
+In a layer of finite depth the long gravity wave, of speed close to $\sqrt{gh}$, is a third
+acoustic branch, longitudinal like the $L$ phonon. For $\kc h\le0.7$ a variational estimate
+with three modes, the longitudinal translation, the mean level, and the amplitude, accounts for
+half to three quarters of the reduction of $c_L$ on the pinned lattice; at $\kc h=2$ this coupling is weak and the
+origin of the reduction is open.
 Thin layers also enlarge the hysteresis~\cite{friedrichs2001}: a fluid with $\mu_r=3.2$ in a dish
 $3$~mm deep has its saddle node at $\eps_{\rm sn}=-0.20$~\cite{richter2005}, to be compared with
 $-0.11$ for the deep layer with $\mu_r=3$ (Table~\ref{tab:speeds}). For
-larger permeability the spikes become narrow and our solvers did not reach the stable branch; a
-nonlinear magnetization law, which real ferrofluids have, limits the growth of the spikes and
-would have to be included there. The lattice wave number is a further variable of an experiment.
+larger permeability the spikes become narrow: at $\mu_r=10$ the tip is nearly conical at the
+saddle node ($\eps_{\rm sn}=-0.456$), and the stable branch is reached only with meshes graded
+towards the tip. A nonlinear magnetization law, which real ferrofluids have, limits the growth
+of the spikes and would have to be included for a quantitative comparison there. The lattice wave
+number is a further variable of an experiment.
 We have given results for the stress-free lattice and for the lattice pinned at $\kc$. When the
 field is changed slowly the pattern is reported to keep the critical wave number, and to take a
 smaller one after a jump of the field~\cite{friedrichs2001}; the pinned case is thus the usual
 one, and it is there that the softening of the longitudinal speed is largest.
 
 We have imposed the hexagonal lattice and examined its stability only through the modes
-computed here: all pattern bands of $\mu_r=2$ along the path of Fig.~\ref{fig:bands} and all sound
-speeds reported are real. The fourth-order theory predicts that hexagons are unstable to
+computed here: all pattern bands of $\mu_r=2$ along the path of Fig.~\ref{fig:bands}, the lowest
+bands of $\mu_r=3$ at the points M and K of the zone boundary (boundary elements, pinned lattice
+at $\eps=-0.003$), and all sound speeds reported are real. The fourth-order theory predicts that hexagons are unstable to
 squares already at onset for susceptibilities above $0.56$, in a range where that expansion is no
 longer controlled~\cite{friedrichs2001}, while hexagons are observed for
 $\mu_r=3.2$~\cite{richter2005} and for a susceptibility of $0.69$ up to $\eps\approx1.1$, where
@@ -759,7 +808,10 @@ nonlinear states is left for future work.
 ferrofluid beyond the range of the fourth-order expansion; the reason why,
 on the stress-free lattice at $\mu_r=3$, both speeds decrease together toward the saddle node;
 and whether the hexagon branch has an interval above the saddle node that is unstable to
-long-wave compression. The band structure away from the zone center, in particular the
+long-wave compression. For $\mu_r=10$ we have computed only the pinned lattice;
+the stress-free speeds, and whether $c_T$ returns close to Eq.~\eqref{eq:cT} there, remain to be
+determined.
+The band structure away from the zone center, in particular the
 degeneracies at the zone corner, is treated in a companion paper.
 
 \section{Conclusion}
@@ -769,7 +821,7 @@ surface: by the curvature of its spectrum at the critical wave number, which giv
 stiffness, and by its hydrodynamic response at that wave number, which gives the inertia. Both
 are proportional to the squared amplitude of the pattern, and the amplitude cancels. Nonlinear
 calculations find the speeds within about $10\%$ of these values over a nearly tenfold range of
-amplitude. The exceptions lie near the saddle node of the hexagon branch, where the soft breathing mode lowers
+amplitude, for relative permeabilities up to 3. The exceptions lie near the saddle node of the hexagon branch, where the soft breathing mode lowers
 the longitudinal speed and, by symmetry, not the transverse one. With viscosity the phonons
 follow a single parameter-free equation and propagate above a wave number proportional to the
 viscosity. The crystal is thus elastic like any hexagonal pattern and inertial like the surface
@@ -925,10 +977,24 @@ $\mu_r=3$ the saddle node is at $\eps_{\rm sn}=-0.112$; the mapped spectral solv
 converged for this permeability, gives $-0.129$ and $-0.124$ at $n_{\max}=4$ and $6$. Speeds on
 the pinned lattice at $n=12$ and $16$ agree to $0.0011$ ($c_T$) and $0.0023$ ($c_L$) at three
 fields, and on the stress-free lattice at $\eps=-0.003$ to $0.3\%$.
+For $\mu_r=10$ the state is transferred by $P_2$ interpolation to meshes graded towards the tip,
+$(n,p)=(20,2.2)$ through the saddle node and $(20,2.6)$ on the upper branch; at $\eps=0.21$ the
+tip radius is about $0.009/\kc$ and is resolved by about ten rings. At $\eps=-0.357$ the
+amplitude changes by $3\times10^{-4}$ in relative terms between $(16,2.2)$, $(20,2.2)$ and
+$(24,2.4)$. The shear curvature taken from second differences of the energy drifts with the
+mesh, $0.249$, $0.228$, $0.222$ for $n=16$, $20$, $24$ at $\eps=-0.302$; taken from the stress
+it changes by $0.2\%$, and the two speeds by $0.2\%$. At $\eps=-0.40$, the state nearest the saddle
+node, both speeds agree to $0.3\%$ between $n=16$ and $20$. The speeds of $\mu_r=10$ rest on this one
+solver and route. Bloch eigenvalues on the same mesh at $\eps=-0.302$ give $c_T$ within
+$1$--$5\%$ of the static value, depending on the treatment of the tip; the longitudinal Bloch
+speed is not converged.
 
 \emph{Cross-checks.} $\mu_r=1.5$: spectral solver at $\eps=-0.0022$, $c_T=0.493$, $c_L=0.844$; cell
 solver at $\eps=0$, $0.488$, $0.841$. $\mu_r=2$: spectral solver at $\eps=0.0026$, $0.474$, $0.797$;
 cell solver at $\eps=0$, $0.472$, $0.800$.
+$\mu_r=3$ at $\eps=-0.003$ on the pinned lattice: boundary-element Bloch eigenvalues at
+$q=0.02\,\kc$, with the Bloch phase in the kernels, give $c_T=0.452$, $c_L=0.748$, against
+$0.4524$, $0.7484$ from statics.
 
 \section{Ridge patterns}
 \label{app:ridge}
